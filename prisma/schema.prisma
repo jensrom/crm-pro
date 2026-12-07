@@ -86,6 +86,7 @@ model Company {
   licenseChanges   LicenseChange[]
   orders           Order[]
   contracts        Contract[]
+  renewalCases     RenewalCase[]
 
   @@index([isActive])
   @@index([customerStatus])
@@ -300,6 +301,7 @@ model Contract {
   company Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
   lines   CustomerProduct[]
   orders  Order[]
+  renewalCases RenewalCase[]
 
   @@index([companyId])
   @@map("contracts")
@@ -717,6 +719,10 @@ model Settings {
   /// Fast tekst/betingelser nederst på ordrebekræftelsen
   docOrderText    String?
 
+  // --- Fornyelsesmail (Indstillinger → Salg). Tom = standardteksten i lib/fornyelser.ts ---
+  renewalMailSubject String?
+  renewalMailBody    String?
+
   // --- Udseende: svag baggrund under glasset (Indstillinger → Udseende) ---
   /// ingen | aurora | isflager | dybhav | billede. Tom = aurora.
   bgPattern  String?
@@ -875,4 +881,43 @@ model LogSkabelon {
 
   @@index([isActive, sortOrder])
   @@map("log_skabeloner")
+}
+
+/// Fornyelsessag: én pr. SUB-nøgle pr. udløbsdato. Oprettes automatisk for hver
+/// nøgle med abonnementer (se lib/fornyelser.ts). Når fornyelsen accepteres,
+/// flyttes udløbet, og næste sag opstår af sig selv på den nye dato.
+model RenewalCase {
+  id         String   @id @default(cuid())
+  companyId  String
+  contractId String
+  /// Nøglens udløb (sidste dag i perioden) sagen gælder
+  expiresAt  DateTime
+  /// aaben | sendt | accepteret | afvist | lukket (aftalen er ændret uden om sagen)
+  status     String   @default("aaben")
+
+  /// Kontakten mailen er sendt til
+  contactId  String?
+  mailTo     String?
+  mailSentAt DateTime?
+  mailSentBy String?
+
+  /// Valgt forlængelse i år (1, 2 eller 3)
+  years      Int?
+  /// Ordrebekræftelsen accepten lavede
+  orderId    String?
+  decidedAt  DateTime?
+  decidedBy  String?
+  note       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  company  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@unique([contractId, expiresAt])
+  @@index([companyId])
+  @@index([status, expiresAt])
+  @@map("renewal_cases")
 }

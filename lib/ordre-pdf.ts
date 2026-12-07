@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { dokNr, dokumentFilnavn, haendelser, hentAfsender } from "@/lib/dokumenter";
+import { dokNavn, dokNr, dokumentFilnavn, haendelser, hentAfsender } from "@/lib/dokumenter";
+import { gemDokumentIFilboks } from "@/lib/filer";
 import { lavSalgsdokument } from "@/lib/pdf";
 
 /** Bygger tilbuddet/ordrebekræftelsen som PDF ud fra det der er gemt. */
@@ -69,4 +70,32 @@ export async function ordrePdf(orderId: string) {
 
 export function ordreTotal(lines: { quantity: number; unitPrice: number | null; months: number | null }[]) {
   return lines.reduce((s, l) => s + (l.unitPrice == null ? 0 : l.quantity * l.unitPrice * (l.months ?? 1)), 0);
+}
+
+/** Næste ledige nummer i serien (TIL- eller ORD-). Bruges sammen med medLoebenummer. */
+export async function naesteOrdrenummer(kind: string) {
+  const sidste = await db.order.aggregate({ where: { kind }, _max: { number: true } });
+  return (sidste._max.number ?? 0) + 1;
+}
+
+/** Gemmer PDF'en i kundens filboks og noterer dokumentet i logbogen. */
+export async function arkiverOrdre(orderId: string, initials: string | null) {
+  const pdf = await ordrePdf(orderId);
+  if (!pdf || !pdf.ordre.companyId) return;
+  const attId = await gemDokumentIFilboks(
+    pdf.ordre.companyId,
+    pdf.navn,
+    pdf.bytes,
+    pdf.ordre.kind === "tilbud" ? "tilbud" : "ordre",
+    initials
+  );
+  await db.order.update({ where: { id: orderId }, data: { attachmentId: attId } });
+  await db.logEntry.create({
+    data: {
+      companyId: pdf.ordre.companyId,
+      kind: "aftale",
+      content: `${dokNavn(pdf.ordre.kind)} ${dokNr(pdf.ordre)} udstedt (${pdf.ordre.lines.length} ${pdf.ordre.lines.length === 1 ? "linje" : "linjer"})`,
+      author: initials,
+    },
+  });
 }

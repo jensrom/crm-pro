@@ -1,6 +1,6 @@
 "use server";
 
-import { erEngang } from "@/lib/katalog";
+import { erEngang, linjenavn } from "@/lib/katalog";
 import { db } from "@/lib/db";
 import { kraevAdmin, kraevSkriv } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { ANTAL_FRIE_LINJER, dokNavn, dokNr, subNr } from "@/lib/dokumenter";
 import { aftaleUdloeb, fraIso, maanederMellem, plusDage, slutFraMaaneder } from "@/lib/perioder";
 import { kontraktUdloeb, restperiode } from "@/lib/kontrakter";
-import { ordrePdf } from "@/lib/ordre-pdf";
+import { arkiverOrdre as arkiver, naesteOrdrenummer as naesteNummer } from "@/lib/ordre-pdf";
 import { gemDokumentIFilboks, MAKS_FILSTOERRELSE, saniterFilnavn } from "@/lib/filer";
 import { anvendOrdrePaaKunde } from "@/lib/ordre-anvend";
 import { tekst, tal, heltal } from "@/lib/formular";
@@ -30,12 +30,6 @@ function salesforceLink(v: FormDataEntryValue | null): string | null | undefined
   } catch {
     return undefined;
   }
-}
-
-/** "Idus · Idus Online Basic" bliver til "Idus Online Basic" — produktnavnet gentages ikke. */
-function linjenavn(p: { name: string; family: { name: string } | null }) {
-  if (!p.family || p.name.toLowerCase().startsWith(p.family.name.toLowerCase())) return p.name;
-  return `${p.family.name} · ${p.name}`;
 }
 
 type Linje = {
@@ -61,33 +55,6 @@ function periode(fd: FormData, prefix: string, standardStart: Date | null) {
   if (start && mdr && mdr > 0 && !slut) slut = slutFraMaaneder(start, mdr);
   if (start && slut && !(mdr && mdr > 0)) mdr = maanederMellem(start, slut);
   return { start: mdr ? start : null, slut: mdr ? slut : null, mdr: mdr && mdr > 0 ? mdr : null };
-}
-
-async function naesteNummer(kind: string) {
-  const sidste = await db.order.aggregate({ where: { kind }, _max: { number: true } });
-  return (sidste._max.number ?? 0) + 1;
-}
-
-/** Gemmer PDF'en i kundens filboks og noterer dokumentet i logbogen. */
-async function arkiver(orderId: string, initials: string | null) {
-  const pdf = await ordrePdf(orderId);
-  if (!pdf || !pdf.ordre.companyId) return;
-  const attId = await gemDokumentIFilboks(
-    pdf.ordre.companyId,
-    pdf.navn,
-    pdf.bytes,
-    pdf.ordre.kind === "tilbud" ? "tilbud" : "ordre",
-    initials
-  );
-  await db.order.update({ where: { id: orderId }, data: { attachmentId: attId } });
-  await db.logEntry.create({
-    data: {
-      companyId: pdf.ordre.companyId,
-      kind: "aftale",
-      content: `${dokNavn(pdf.ordre.kind)} ${dokNr(pdf.ordre)} udstedt (${pdf.ordre.lines.length} ${pdf.ordre.lines.length === 1 ? "linje" : "linjer"})`,
-      author: initials,
-    },
-  });
 }
 
 /**

@@ -16,6 +16,12 @@ export function licensmodel(key: string | null | undefined) {
   return LICENSMODELLER.find((m) => m.key === key) ?? LICENSMODELLER[0];
 }
 
+/** "Idus · Idus Online Basic" bliver til "Idus Online Basic" — produktnavnet gentages ikke. */
+export function linjenavn(p: { name: string; family: { name: string } | null }) {
+  if (!p.family || p.name.toLowerCase().startsWith(p.family.name.toLowerCase())) return p.name;
+  return `${p.family.name} · ${p.name}`;
+}
+
 /** Licensens gældende listepris — månedspris for sub, engangspris for perpetual. */
 export function listepris(p: { licenseModel?: string | null; pricePerUserMonth: number | null; oneTimePrice?: number | null }) {
   return erEngang(p.licenseModel) ? p.oneTimePrice ?? null : p.pricePerUserMonth;

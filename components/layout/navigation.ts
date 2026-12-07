@@ -45,7 +45,7 @@ export const SEKTIONER: { sektion: string; punkter: NavItem[] }[] = [
       { label: "Opportunities", href: "/opportunities", icon: KanbanSquare },
       { label: "Ordreliste", href: "/ordrer", icon: FileText },
       { label: "Intern salg", href: "/intern", icon: ClipboardCheck },
-      { label: "Fornyelser", href: "/fornyelser", icon: RefreshCw, skilleFoer: true },
+      { label: "Kommende udløb", href: "/fornyelser", icon: RefreshCw, skilleFoer: true },
       { label: "Tilkøb", href: "/tilkoeb", icon: PackagePlus },
       { label: "Produkter", href: "/produkter", icon: Package },
     ],
