@@ -7,6 +7,7 @@ import { kroner, tal } from "@/lib/format";
 import { dagTekst } from "@/lib/perioder";
 import { AKTIVE_STATUS, PAAMINDELSE_DAGE, hentKommendeUdloeb, sagsstatus, varighedTekst } from "@/lib/fornyelser";
 import { cn } from "@/lib/utils";
+import { findInternStatus } from "@/lib/intern";
 
 export const dynamic = "force-dynamic";
 
@@ -89,7 +90,14 @@ export default async function KommendeUdloeb({ searchParams }: { searchParams: P
                         </td>
                         <td className="px-3 py-2.5 text-right tabular">{r.aarspris == null ? <span className="text-muted-foreground">mangler pris</span> : kroner(r.aarspris)}</td>
                         <td className="px-3 py-2.5 text-right tabular">{varighedTekst(r.termMdr)}</td>
-                        <td className="px-3 py-2.5"><Badge variant={s.variant}>{s.label}</Badge></td>
+                        <td className="px-3 py-2.5">
+                          <Badge variant={s.variant}>{s.label}</Badge>
+                          {r.hosIntern && (
+                            <Link href={`/ordrer/${r.hosIntern.id}#intern`} className="block mt-1 text-xs text-muted-foreground hover:text-primary whitespace-nowrap">
+                              {r.hosIntern.nr} · {findInternStatus(r.hosIntern.internStatus)?.label}
+                            </Link>
+                          )}
+                        </td>
                         <td className="px-5 py-2 text-right">
                           <Link href={`/fornyelser/${r.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
                             Åbn sag <ArrowRight className="h-3.5 w-3.5" />

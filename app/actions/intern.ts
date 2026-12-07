@@ -18,6 +18,7 @@ function opfrisk(orderId: string, companyId?: string | null) {
   revalidatePath("/ordrer");
   revalidatePath(`/ordrer/${orderId}`);
   revalidatePath("/dashboard");
+  revalidatePath("/fornyelser", "layout"); // fornyelsessager viser ordrens interne forløb
   if (companyId) revalidatePath(`/kunder/${companyId}`);
 }
 

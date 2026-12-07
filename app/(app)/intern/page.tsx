@@ -58,6 +58,11 @@ export default async function InternSide({
     }),
     db.order.groupBy({ by: ["internStatus"], where: { internStatus: { not: null } }, _count: { _all: true } }),
   ]);
+  // Ordrer fra fornyelsessager markeres, så intern salg kan se hvorfor de er kommet
+  const sager = ordrer.length
+    ? await db.renewalCase.findMany({ where: { orderId: { in: ordrer.map((o) => o.id) } }, select: { id: true, orderId: true } })
+    : [];
+  const sagFor = new Map(sager.map((x) => [x.orderId, x.id]));
   const taelt = (k: string) => antal.find((a) => a.internStatus === k)?._count._all ?? 0;
   const vaerdi = ordrer.reduce((s, o) => s + ordreTotal(o.lines), 0);
 
@@ -146,6 +151,9 @@ export default async function InternSide({
                         <td className="px-5 py-2.5 whitespace-nowrap">
                           <Link href={`/ordrer/${o.id}#intern`} className="font-medium tabular hover:text-primary">{dokNr(o)}</Link>
                           {o.contract && <span className="ml-2 text-xs text-muted-foreground tabular">{subNr(o.contract.subNumber)}</span>}
+                          {sagFor.has(o.id) && (
+                            <Link href={`/fornyelser/${sagFor.get(o.id)}`} className="ml-2"><Badge variant="info">Fornyelse</Badge></Link>
+                          )}
                         </td>
                         <td className="px-3 py-2.5 min-w-[180px]">{o.company ? <Link href={`/kunder/${o.company.id}`} className="hover:text-primary">{o.company.name}</Link> : o.recipientName}</td>
                         <td className="px-3 py-2.5">{st && <Badge variant={st.variant}>{st.label}</Badge>}</td>

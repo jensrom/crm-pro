@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { kontraktTerm, kontraktUdloeb, forskelligeUdloeb } from "@/lib/kontrakter";
 import { dagTekst, plusDage, slutFraMaaneder } from "@/lib/perioder";
 import { linjenavn } from "@/lib/katalog";
-import { subNr } from "@/lib/dokumenter";
+import { dokNr, subNr } from "@/lib/dokumenter";
 import { medLoebenummer } from "@/lib/nummerserie";
 import { arkiverOrdre, naesteOrdrenummer } from "@/lib/ordre-pdf";
 import { anvendOrdrePaaKunde } from "@/lib/ordre-anvend";
@@ -18,7 +18,7 @@ import { brugerensProfilId } from "@/lib/dokumenter";
  * dato. Ændres aftalen uden om sagen (fx en fornyelse lavet som almindelig
  * ordre), lukkes den gamle sag og en ny oprettes på det nye udløb.
  *
- *   aaben → sendt → accepteret          (ny sag på næste udløb)
+ *   aaben → sendt → accepteret          (ordre → intern salg; ny sag på næste udløb)
  *                 ↘ afvist → aaben      (kan genåbnes)
  *   aaben/sendt → lukket                (aftalen ændret uden om sagen)
  */
@@ -108,6 +108,15 @@ export function aarspris(linjer: LinjeMedProdukt[]) {
   return sum;
 }
 
+/** Ordrenummer og intern status for ordrer lavet af fornyelsessager. */
+async function internStatusFor(orderIds: (string | null)[]) {
+  const ids = orderIds.filter((x): x is string => !!x);
+  const ordrer = ids.length
+    ? await db.order.findMany({ where: { id: { in: ids } }, select: { id: true, kind: true, number: true, internStatus: true } })
+    : [];
+  return new Map(ordrer.map((o) => [o.id, { id: o.id, nr: dokNr(o), internStatus: o.internStatus }]));
+}
+
 /** "Kommende udløb": nøglernes aktuelle sager sorteret efter dato. */
 export async function hentKommendeUdloeb(nu = new Date()) {
   await sikrFornyelsessager(nu);
@@ -119,8 +128,19 @@ export async function hentKommendeUdloeb(nu = new Date()) {
       contract: { select: { id: true, subNumber: true, lines: linjeVaelg } },
     },
   });
+  // Den seneste accepterede fornyelse pr. nøgle, så man kan se, om den stadig er hos intern salg
+  const accepterede = await db.renewalCase.findMany({
+    where: { contractId: { in: sager.map((s) => s.contractId) }, status: "accepteret", orderId: { not: null } },
+    orderBy: { expiresAt: "desc" },
+    select: { contractId: true, orderId: true },
+  });
+  const senesteOrdre = new Map<string, string>();
+  for (const a of accepterede) if (!senesteOrdre.has(a.contractId) && a.orderId) senesteOrdre.set(a.contractId, a.orderId);
+  const ordrer = await internStatusFor([...senesteOrdre.values()]);
+
   return sager.map((s) => {
     const linjer = s.contract.lines.filter(erAbonnement);
+    const sidste = ordrer.get(senesteOrdre.get(s.contractId) ?? "") ?? null;
     return {
       id: s.id,
       status: s.status,
@@ -133,6 +153,8 @@ export async function hentKommendeUdloeb(nu = new Date()) {
       aarspris: aarspris(linjer),
       termMdr: kontraktTerm(linjer.map((l) => ({ ...l, isActive: true }))),
       mailSendt: s.mailSentAt,
+      /** Sidste fornyelses ordre, hvis den stadig er hos intern salg */
+      hosIntern: sidste && sidste.internStatus && sidste.internStatus !== "afsluttet" ? sidste : null,
     };
   });
 }
@@ -155,7 +177,7 @@ export async function hentFornyelsessag(id: string, nu = new Date()) {
   if (!sag) return null;
   const linjer = sag.contract.lines.filter(erAbonnement);
   const [ordre, naeste, tidligere] = await Promise.all([
-    sag.orderId ? db.order.findUnique({ where: { id: sag.orderId }, select: { id: true, kind: true, number: true } }) : null,
+    sag.orderId ? db.order.findUnique({ where: { id: sag.orderId }, include: { lines: { orderBy: { sortOrder: "asc" } } } }) : null,
     // Sagen der kom efter en accept: nøglens nye aktuelle sag
     sag.status === "accepteret"
       ? db.renewalCase.findFirst({
@@ -168,9 +190,10 @@ export async function hentFornyelsessag(id: string, nu = new Date()) {
       where: { contractId: sag.contractId, id: { not: sag.id }, status: { in: ["accepteret", "afvist"] } },
       orderBy: { expiresAt: "desc" },
       take: 5,
-      select: { id: true, expiresAt: true, status: true, years: true },
+      select: { id: true, expiresAt: true, status: true, years: true, orderId: true },
     }),
   ]);
+  const tidligereOrdrer = await internStatusFor(tidligere.map((t) => t.orderId));
   return {
     sag,
     linjer,
@@ -180,7 +203,7 @@ export async function hentFornyelsessag(id: string, nu = new Date()) {
     skaeveUdloeb: forskelligeUdloeb(linjer.map((l) => ({ ...l, isActive: true })), nu),
     ordre,
     naeste,
-    tidligere,
+    tidligere: tidligere.map((t) => ({ ...t, ordre: t.orderId ? tidligereOrdrer.get(t.orderId) ?? null : null })),
   };
 }
 
@@ -239,7 +262,9 @@ export class SagFejl extends Error {}
  *   1. sagen låses som accepteret (kun én kan nå det, selv ved dobbeltklik)
  *   2. ordrebekræftelsen udstedes med en fornyelseslinje pr. licens på nøglen
  *   3. ordren lægges over på kunden: nyt udløb og aftaleperiode = n år
- *   4. PDF'en arkiveres i filboksen, og næste sag oprettes på det nye udløb
+ *   4. PDF'en arkiveres i filboksen, og ordren sendes til intern salg (Pending),
+ *      som bestiller hos leverandøren og følger den til levering
+ *   5. næste sag oprettes på det nye udløb
  * Går noget galt før ordren findes, åbnes sagen igen.
  */
 export async function accepterFornyelsessag(id: string, aarValg: number, mig: { id: string; initials: string; name: string }) {
@@ -285,6 +310,10 @@ export async function accepterFornyelsessag(id: string, aarValg: number, mig: { 
             acceptedAt: new Date(),
             acceptedBy: mig.initials,
             createdBy: mig.initials,
+            // Fornyelsen skal bestilles hos leverandøren: direkte videre til intern salg
+            internStatus: "pending",
+            internSentAt: new Date(),
+            internSentBy: mig.initials,
             lines: {
               create: linjer.map((l, i) => ({
                 productId: l.productId,
@@ -321,6 +350,8 @@ export async function accepterFornyelsessag(id: string, aarValg: number, mig: { 
     },
   });
   await arkiverOrdre(ordreId, mig.initials);
+  const nr = await db.order.findUnique({ where: { id: ordreId }, select: { kind: true, number: true } });
+  if (nr) await db.logEntry.create({ data: { companyId: kunde.id, kind: "aftale", content: `${dokNr(nr)} sendt til intern salg (fornyelse)`, author: mig.initials } });
   await sikrFornyelsessager();
   return ordreId;
 }

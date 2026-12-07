@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BekraeftHandling } from "@/components/ui/bekraeft-handling";
 import { Fornyelsesmail } from "@/components/fornyelser/Fornyelsesmail";
+import { InternKort } from "@/components/ordrer/InternKort";
+import { findInternStatus } from "@/lib/intern";
 import { kraevBruger } from "@/lib/auth";
 import { kanSkrive } from "@/lib/roller";
 import { kroner } from "@/lib/format";
@@ -96,7 +98,7 @@ export default async function Fornyelsessag({
       {besked === "accepteret" && (
         <Card className="border-success/40 bg-success/[0.06]">
           <CardBody className="text-sm">
-            Fornyelsen er accepteret. Ordrebekræftelsen er udstedt og gemt i kundens filboks, udløbet er flyttet, og næste sag ligger nu i Kommende udløb.
+            Fornyelsen er accepteret. Ordrebekræftelsen er udstedt og gemt i kundens filboks, ordren ligger hos intern salg, udløbet er flyttet, og næste sag ligger nu i Kommende udløb.
           </CardBody>
         </Card>
       )}
@@ -177,7 +179,7 @@ export default async function Fornyelsessag({
       {/* Kundens svar */}
       {aktiv && skriv && (
         <Card>
-          <CardHeader title="Kunden har svaret" description="Vælg den periode kunden har accepteret. Ordrebekræftelsen udstedes, udløb og aftaleperiode opdateres, og næste sag oprettes automatisk." />
+          <CardHeader title="Kunden har svaret" description="Vælg den periode kunden har accepteret. Ordrebekræftelsen udstedes og sendes til intern salg, udløb og aftaleperiode opdateres, og næste sag oprettes automatisk." />
           <CardBody className="flex flex-col gap-4">
             {manglerPris && (
               <p className="text-sm text-warning">En eller flere licenser mangler pris. Ordren udstedes uden beløb på de linjer — sæt prisen på kunden eller i kataloget først.</p>
@@ -191,7 +193,7 @@ export default async function Fornyelsessag({
                       titel={`Forlæng ${produkt} med ${n} år?`}
                       tekst={
                         <>
-                          Periode {dagTekst(p.fra)} – {dagTekst(p.til)}. Der udstedes en ordrebekræftelse på {kroner(maanedssum * p.maaneder)} ekskl. moms til {sag.company.name}, og aftalen opdateres.
+                          Periode {dagTekst(p.fra)} – {dagTekst(p.til)}. Der udstedes en ordrebekræftelse på {kroner(maanedssum * p.maaneder)} ekskl. moms til {sag.company.name}. Ordren sendes til intern salg, som bestiller hos leverandøren, og aftalen opdateres.
                         </>
                       }
                       jaTekst={`Ja, forlæng ${n} år`}
@@ -231,6 +233,7 @@ export default async function Fornyelsessag({
           </CardBody>
         </Card>
       )}
+      {sag.status === "accepteret" && ordre && <InternKort o={ordre} kanSende={skriv} kanStyre={!!mig.ret.intern} />}
       {sag.status === "afvist" && (
         <Card className="border-danger/40">
           <CardBody className="text-sm flex flex-wrap items-center gap-3">
@@ -258,6 +261,13 @@ export default async function Fornyelsessag({
                   <CalendarClock className="h-4 w-4 text-muted-foreground" />
                   <Link href={`/fornyelser/${t.id}`} className="tabular hover:text-primary">{dagTekst(t.expiresAt)}</Link>
                   <Badge variant={sagsstatus(t.status).variant}>{sagsstatus(t.status).label}{t.years ? ` · ${t.years} år` : ""}</Badge>
+                  {t.ordre && (
+                    <Link href={`/ordrer/${t.ordre.id}#intern`} className="text-xs tabular text-muted-foreground hover:text-primary">{t.ordre.nr}</Link>
+                  )}
+                  {t.ordre?.internStatus && (() => {
+                    const st = findInternStatus(t.ordre.internStatus);
+                    return st ? <Badge variant={st.variant}>Intern: {st.label}</Badge> : null;
+                  })()}
                 </li>
               ))}
             </ul>
