@@ -4,11 +4,11 @@ import { kraevBruger, kraevSkriv, kraevAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GemValg } from "@/components/ui/gem-valg";
-import { GemtAf } from "@/components/ui/gemt-af";
+import { StadieValg } from "@/components/ui/stadie-valg";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { db } from "@/lib/db";
-import { kroner, tal } from "@/lib/format";
+import { datoKort, kroner, tal } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
 import { STADIER } from "@/lib/labels";
 import { afsluttetDage, delPipeline } from "@/lib/pipeline";
 import { cn } from "@/lib/utils";
@@ -16,10 +16,32 @@ import { flytStadie, opretSag, sletSag } from "@/app/actions/salg";
 
 export const dynamic = "force-dynamic";
 
-export default async function OpportunitiesSide({ searchParams }: { searchParams: Promise<{ alle?: string }> }) {
+/** Hvor langt et stadie er fra lukning — højest øverst i listen. */
+const NAERHED: Record<string, number> = { forhandling: 3, tilbud: 2, kvalificeret: 1 };
+const STADIE_FARVE: Record<string, "info" | "warning" | "success" | "danger" | "muted" | "default"> = {
+  kvalificeret: "muted",
+  tilbud: "info",
+  forhandling: "warning",
+  vundet: "success",
+  tabt: "danger",
+};
+/** Farve på stadievælgeren, så stadiet kan læses på afstand. */
+const STADIE_KLASSE: Record<string, string> = {
+  kvalificeret: "",
+  tilbud: "bg-info/10 border-info/40 text-info",
+  forhandling: "bg-warning/10 border-warning/40 text-warning",
+  vundet: "bg-success/10 border-success/40 text-success",
+  tabt: "bg-danger/10 border-danger/40 text-danger",
+};
+const AABNE = ["kvalificeret", "tilbud", "forhandling"];
+/** Hvornår en vundet/tabt sag blev afsluttet. */
+const afsluttetTid = (x: { closedAt: Date | null; stageChangedAt: Date | null; updatedAt: Date }) =>
+  (x.closedAt ?? x.stageChangedAt ?? x.updatedAt).getTime();
+
+export default async function OpportunitiesSide({ searchParams }: { searchParams: Promise<{ alle?: string; stadie?: string }> }) {
   const mig = await kraevBruger();
   const skriv = kanSkrive(mig.ret.salg);
-  const { alle } = await searchParams;
+  const { alle, stadie } = await searchParams;
   const visAlle = alle === "1";
   const [sager, kunder, produkter, indst] = await Promise.all([
     db.deal.findMany({
@@ -56,84 +78,123 @@ export default async function OpportunitiesSide({ searchParams }: { searchParams
         <StatCard tone="success" label="Vundet" value={tal(vundet.length)} sub={`${tal(vundet.reduce((s, d) => s + (d.seatDelta ?? 0), 0))} licenser`} />
       </div>
 
-      {ryddet.length > 0 && (
-        <p className="-mb-2 text-xs text-muted-foreground">
-          {visAlle
-            ? <>Viser alle afsluttede. <Link href="/opportunities" className="text-primary hover:underline">Ryd op igen</Link></>
-            : <>Vundne og tabte står i {dage} dage. {tal(ryddet.length)} ældre er ryddet væk · <Link href="/opportunities?alle=1" className="text-primary hover:underline">vis alle</Link></>}
-        </p>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {KOLONNER.map((st) => {
-          const iStadie = paaBoardet.filter((s) => s.stage === st.key);
-          return (
-            <div key={st.key} className="flex flex-col gap-2.5 min-w-0">
-              <div className="flex items-baseline justify-between px-1">
-                <h2 className={cn("text-xs font-semibold uppercase tracking-wide", st.key === "vundet" ? "text-success" : "text-muted-foreground")}>{st.label}</h2>
-                <span className="text-xs text-muted-foreground tabular">{iStadie.length}</span>
-              </div>
-              <div className="flex flex-col gap-2.5">
-                {iStadie.map((s) => {
-                  const vundetKort = s.stage === "vundet";
-                  return (
-                  <div
-                    key={s.id}
-                    className={cn(
-                      "border rounded-lg p-3 flex flex-col gap-2",
-                      vundetKort ? "bg-success/[0.07] border-success/35" : "bg-card border-border"
-                    )}
-                  >
+      {(() => {
+        // Lynfilter: åbne (standard), ét stadie, eller alle
+        const filtre = [
+          { key: "aabne", label: "Alle åbne", antal: aabne.length },
+          ...KOLONNER.map((st) => ({ key: st.key as string, label: st.label as string, antal: paaBoardet.filter((x) => x.stage === st.key).length })),
+        ];
+        const valgt = filtre.some((f) => f.key === stadie) ? stadie! : "aabne";
+        const nu = Date.now();
+        const raekker = paaBoardet
+          .filter((x) => (valgt === "aabne" ? AABNE.includes(x.stage) : x.stage === valgt))
+          .sort((x, y) => {
+            // Tættest på lukning øverst: stadie, så forventet lukkedato, så sandsynlighed
+            const n = (NAERHED[y.stage] ?? 0) - (NAERHED[x.stage] ?? 0);
+            if (n) return n;
+            if (!AABNE.includes(x.stage)) return afsluttetTid(y) - afsluttetTid(x);
+            const dx = x.expectedCloseDate?.getTime() ?? Infinity, dy = y.expectedCloseDate?.getTime() ?? Infinity;
+            if (dx !== dy) return dx - dy;
+            return y.probability - x.probability;
+          });
+        const qs = (k: string) => `/opportunities?stadie=${k}${visAlle ? "&alle=1" : ""}`;
+        return (
+          <Card>
+            <CardBody className="p-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border">
+                <div className="flex rounded-lg border border-border overflow-hidden text-xs">
+                  {filtre.map((f) => (
                     <Link
-                      href={`/kunder/${s.company.id}`}
-                      className={cn("text-sm leading-tight", vundetKort ? "font-bold text-success hover:underline" : "font-medium hover:text-primary")}
+                      key={f.key}
+                      href={qs(f.key)}
+                      scroll={false}
+                      className={cn("px-3 py-1.5 whitespace-nowrap", f.key === valgt ? "bg-primary text-primary-foreground" : "hover:bg-secondary")}
                     >
-                      {s.company.name}
+                      {f.label} <span className={cn("tabular", f.key === valgt ? "opacity-80" : "text-muted-foreground")}>{f.antal}</span>
                     </Link>
-                    <p className={cn("text-xs leading-snug", vundetKort ? "font-semibold text-success/90" : "text-muted-foreground")}>{s.title}</p>
-                    <div className={cn("flex items-center justify-between text-xs tabular", vundetKort ? "font-semibold text-success/90" : "text-muted-foreground")}>
-                      <span>{s.seatDelta ? `${s.seatDelta} lic.` : "–"}{s.product ? ` · ${s.product.name}` : ""}</span>
-                      <span>{vaerdi(s) != null ? kroner(vaerdi(s)) : `${s.probability} %`}</span>
-                    </div>
-                    <div className="flex flex-col gap-1.5 pt-1 border-t border-border">
-                      {skriv && (
-                      <GemValg
-                        action={async (fd: FormData) => {
-                          "use server";
-                          const valgt = fd.get("stage");
-                          if (typeof valgt === "string" && valgt && valgt !== s.stage) await flytStadie(s.id, valgt);
-                        }}
-                        name="stage"
-                        value={s.stage}
-                        options={STADIER}
-                        ariaLabel={`Stadie for ${s.title}`}
-                        selectClassName="h-8 text-xs min-w-0"
-                      />
-                      )}
-                      <div className="flex items-center justify-between gap-2">
-                        <GemtAf af={s.updatedBy} tid={s.updatedAt} className="text-[11px] leading-tight min-w-0 truncate" />
-                      {skriv && (
-                      <form action={async () => { "use server"; await sletSag(s.id); }} className="flex justify-end">
-                        <BekraeftSlet hvad={`salgsmuligheden "${s.title}"`} className="h-7 px-2 text-[11px] text-muted-foreground hover:text-danger">
-                          Slet
-                        </BekraeftSlet>
-                      </form>
-                      )}
-                      </div>
-                    </div>
-                  </div>
-                  );
-                })}
-                {iStadie.length === 0 && (
-                  <div className="rounded-lg border border-dashed border-border px-3 py-5 text-center text-xs text-muted-foreground">
-                    Tom
-                  </div>
+                  ))}
+                </div>
+                {ryddet.length > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    {visAlle
+                      ? <Link href={`/opportunities?stadie=${valgt}`} className="text-primary hover:underline">Skjul ældre afsluttede</Link>
+                      : <>Vundne og tabte vises i {dage} dage · <Link href={`/opportunities?stadie=${valgt}&alle=1`} className="text-primary hover:underline">vis {tal(ryddet.length)} ældre</Link></>}
+                  </span>
                 )}
               </div>
-            </div>
-          );
-        })}
-      </div>
+              {raekker.length === 0 ? (
+                <p className="px-5 py-8 text-center text-sm text-muted-foreground">Ingen opportunities i {filtre.find((f) => f.key === valgt)?.label.toLowerCase()}.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="mobilkort w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border bg-card">
+                        <th className="px-5 py-2.5 font-medium">Kunde</th>
+                        <th className="px-3 py-2.5 font-medium">Opportunity</th>
+                        <th className="px-3 py-2.5 font-medium">Stadie</th>
+                        <th className="px-3 py-2.5 font-medium text-right">Sandsynl.</th>
+                        <th className="px-3 py-2.5 font-medium">Forv. luk</th>
+                        <th className="px-3 py-2.5 font-medium text-right">Licenser</th>
+                        <th className="px-3 py-2.5 font-medium text-right">Årsværdi</th>
+                        <th className="px-3 py-2.5 font-medium">Af</th>
+                        {skriv && <th className="pr-4 py-2.5"><span className="sr-only">Slet</span></th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {raekker.map((x) => {
+                        const v = vaerdi(x);
+                        const st = STADIER.find((y) => y.key === x.stage);
+                        const overskredet = AABNE.includes(x.stage) && x.expectedCloseDate && x.expectedCloseDate.getTime() < nu;
+                        return (
+                          <tr key={x.id} className={cn("border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors", x.stage === "vundet" && "!bg-success/[0.06]")}>
+                            <td className="px-5 py-2.5 whitespace-nowrap max-w-[14rem] truncate">
+                              <Link href={`/kunder/${x.company.id}?fane=salg`} className="font-medium hover:text-primary">{x.company.name}</Link>
+                            </td>
+                            <td className="px-3 py-2.5 max-w-[18rem] truncate" title={[x.title, x.product?.name, x.nextStep ? `Næste skridt: ${x.nextStep}` : null].filter(Boolean).join(" · ")}>
+                              {x.title}{x.product && <span className="text-xs text-muted-foreground"> · {x.product.name}</span>}
+                            </td>
+                            <td className="px-3 py-1.5 whitespace-nowrap">
+                              {skriv ? (
+                                <StadieValg
+                                  action={async (fd: FormData) => {
+                                    "use server";
+                                    const ny = fd.get("stage");
+                                    if (typeof ny === "string" && ny && ny !== x.stage) await flytStadie(x.id, ny);
+                                  }}
+                                  value={x.stage}
+                                  options={STADIER}
+                                  ariaLabel={`Stadie for ${x.title}`}
+                                  className={STADIE_KLASSE[x.stage]}
+                                />
+                              ) : (
+                                <Badge variant={STADIE_FARVE[x.stage] ?? "muted"}>{st?.label ?? x.stage}</Badge>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular whitespace-nowrap">{x.probability} %</td>
+                            <td className={cn("px-3 py-2.5 tabular whitespace-nowrap", overskredet ? "text-danger font-medium" : "text-muted-foreground")}>
+                              {AABNE.includes(x.stage) ? (x.expectedCloseDate ? datoKort(x.expectedCloseDate) : "–") : datoKort(new Date(afsluttetTid(x)))}
+                            </td>
+                            <td className="px-3 py-2.5 text-right tabular">{x.seatDelta ?? "–"}</td>
+                            <td className="px-3 py-2.5 text-right tabular font-medium whitespace-nowrap">{v != null ? kroner(v) : "–"}</td>
+                            <td className="px-3 py-2.5 text-muted-foreground">{x.updatedBy ?? "–"}</td>
+                            {skriv && (
+                              <td className="pr-4 py-1.5 text-right">
+                                <form action={async () => { "use server"; await sletSag(x.id); }}>
+                                  <BekraeftSlet hvad={`salgsmuligheden "${x.title}"`} className="p-1.5 rounded text-muted-foreground hover:text-danger" />
+                                </form>
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardBody>
+          </Card>
+        );
+      })()}
 
       {skriv && (
       <Card>
