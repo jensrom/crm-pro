@@ -159,7 +159,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <CardBody className="p-0 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b border-border">
+                <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border bg-card">
                   <th className="px-5 py-2.5 font-medium">Kunde</th>
                   <th className="px-3 py-2.5 font-medium">Produkter</th>
                   <th className="px-3 py-2.5 font-medium text-right">Licenser</th>
@@ -169,20 +169,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <th className="px-5 py-2.5 font-medium text-right">Omsætning</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {[...kunder].sort((a, b) => b.n.seats - a.n.seats).slice(0, 12).map((k) => (
-                  <tr key={k.id} className="hover:bg-secondary/60">
-                    <td className="px-5 py-2.5">
+                  <tr key={k.id} className="border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors">
+                    <td className="px-5 py-2.5 whitespace-nowrap">
                       <Link href={`/kunder/${k.id}`} className="font-medium hover:text-primary">{k.name}</Link>
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
                       <ProduktChips produkter={grupperProdukter(k.customerProducts)} />
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular">{k.n.aktive} / {k.n.seats}</td>
+                    <td className="px-3 py-2.5 text-right tabular whitespace-nowrap">{k.n.aktive} / {k.n.seats}</td>
                     <td className={`px-3 py-2.5 text-right tabular ${k.n.fuld ? "text-danger font-semibold" : ""}`}>{procent(k.n.udnyttelse)}</td>
-                    <td className="px-3 py-2.5 text-right tabular">{k.n.aarsvaerdi > 0 ? kroner(k.n.aarsvaerdi) : "–"}</td>
+                    <td className="px-3 py-2.5 text-right tabular whitespace-nowrap">{k.n.aarsvaerdi > 0 ? kroner(k.n.aarsvaerdi) : "–"}</td>
                     <td className="px-3 py-2.5 text-right tabular text-muted-foreground">{tal(k.employees)}</td>
-                    <td className="px-5 py-2.5 text-right tabular text-muted-foreground">{millioner(k.revenueMdkk)}</td>
+                    <td className="px-5 py-2.5 text-right tabular text-muted-foreground whitespace-nowrap">{millioner(k.revenueMdkk)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -202,16 +202,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 Ingen åbne sager. Opret dem selv under <Link href="/opportunities" className="text-primary hover:underline">Opportunities</Link>.
               </p>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border/60">
                 {aabneSager.slice(0, 8).map((s) => (
-                  <li key={s.id} className="px-5 py-2.5 flex items-center justify-between gap-3 text-sm">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium">{s.company.name}</div>
-                      <div className="text-xs text-muted-foreground truncate">
-                        {s.title}
-                        {sagsvaerdi(s) != null && ` · ${kroner(sagsvaerdi(s))}/år`}
-                      </div>
-                    </div>
+                  <li key={s.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45" title={s.title}>
+                    <Link href={`/kunder/${s.company.id}?fane=salg`} className="truncate font-medium min-w-0 flex-1 hover:text-primary">
+                      {s.company.name} <span className="font-normal text-xs text-muted-foreground">· {s.title}</span>
+                    </Link>
+                    <span className="text-xs tabular whitespace-nowrap">{sagsvaerdi(s) != null ? kroner(sagsvaerdi(s)) : "–"}</span>
                     <Badge variant="muted">{s.stage}</Badge>
                   </li>
                 ))}

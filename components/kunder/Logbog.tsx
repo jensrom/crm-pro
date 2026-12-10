@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Select, Textarea } from "@/components/ui/input";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { LOGTYPER, label } from "@/lib/labels";
-import { dato } from "@/lib/format";
+import { dato, datoKort } from "@/lib/format";
 import { skiftFastgjort, skrivLog, sletLog } from "@/app/actions/logbog";
 import { cn } from "@/lib/utils";
 import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
@@ -42,32 +42,28 @@ export function Logbog({ kundeId, poster, kanSkrive = true }: { kundeId: string;
         {poster.length === 0 ? (
           <p className="px-5 py-6 text-sm text-muted-foreground">Tom endnu. Første linje bliver den vigtigste om tre måneder.</p>
         ) : (
-          <ul className="divide-y divide-border max-h-[560px] overflow-y-auto">
+          <ul className="divide-y divide-border/60 max-h-[560px] overflow-y-auto">
             {[...fastgjorte, ...oevrige].map((p) => (
-              <li key={p.id} className={cn("px-5 py-3", p.pinned && "bg-primary/[0.04]")}>
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm whitespace-pre-wrap min-w-0">{p.content}</p>
-                  {kanSkrive && <div className="flex items-center gap-0.5 shrink-0">
-                    <form action={skiftFastgjort.bind(null, p.id, kundeId, !p.pinned)}>
-                      <button
-                        type="submit"
-                        aria-label={p.pinned ? "Frigør" : "Fastgør"}
-                        title={p.pinned ? "Frigør" : "Fastgør øverst"}
-                        className={cn("p-1 rounded hover:text-primary", p.pinned ? "text-primary" : "text-muted-foreground")}
-                      >
-                        {p.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-                      </button>
-                    </form>
-                    <form action={sletLog.bind(null, p.id, kundeId)}>
-                      <BekraeftSlet kraever="superadmin" hvad="posten i logbogen" className="p-1 rounded text-muted-foreground hover:text-danger" />
-                    </form>
-                  </div>}
-                </div>
-                <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                  <span>{label(LOGTYPER, p.kind)}</span>
-                  {p.author && <span>· {p.author}</span>}
-                  <span className="tabular">· {dato(p.createdAt)}</span>
-                </div>
+              <li key={p.id} className={cn("group px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45", p.pinned && "!bg-primary/[0.05]")}>
+                <span className="text-xs text-muted-foreground tabular whitespace-nowrap w-16 shrink-0" title={dato(p.createdAt)}>{datoKort(p.createdAt)}</span>
+                <span className="text-xs text-muted-foreground whitespace-nowrap w-8 shrink-0">{p.author ?? ""}</span>
+                <span className="text-xs text-muted-foreground whitespace-nowrap w-20 shrink-0 truncate">{label(LOGTYPER, p.kind)}</span>
+                <p className="truncate min-w-0 flex-1" title={p.content}>{p.content}</p>
+                {kanSkrive && <div className={cn("flex items-center gap-0.5 shrink-0 self-center", !p.pinned && "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}>
+                  <form action={skiftFastgjort.bind(null, p.id, kundeId, !p.pinned)}>
+                    <button
+                      type="submit"
+                      aria-label={p.pinned ? "Frigør" : "Fastgør"}
+                      title={p.pinned ? "Frigør" : "Fastgør øverst"}
+                      className={cn("p-1 rounded hover:text-primary", p.pinned ? "text-primary" : "text-muted-foreground")}
+                    >
+                      {p.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                    </button>
+                  </form>
+                  <form action={sletLog.bind(null, p.id, kundeId)}>
+                    <BekraeftSlet kraever="superadmin" hvad="posten i logbogen" className="p-1 rounded text-muted-foreground hover:text-danger" />
+                  </form>
+                </div>}
               </li>
             ))}
           </ul>

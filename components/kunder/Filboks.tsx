@@ -80,30 +80,26 @@ export function Filboks({ companyId, filer, forStor = false, kanSkrive = true }:
                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
                   {FILKATEGORI_LABEL[kat]} ({rows.length})
                 </div>
-                <ul className="divide-y divide-border rounded-lg border border-border overflow-hidden">
+                <ul className="divide-y divide-border/60 rounded-lg border border-border overflow-hidden">
                   {rows.map((f) => (
-                    <li key={f.id} className="px-4 py-2.5 flex flex-wrap items-center gap-3">
-                      <div className="min-w-0 flex-1">
-                        <a
-                          href={`/api/filer/${f.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm font-medium hover:text-primary truncate block"
-                        >
-                          {f.filename}
-                        </a>
-                        <p className="text-xs text-muted-foreground">
-                          {filstoerrelse(f.sizeBytes)}
-                          {f.uploadedBy ? ` · uploadet af ${f.uploadedBy}` : ""}
-                        </p>
-                      </div>
+                    <li key={f.id} className="px-4 py-1.5 flex items-center gap-3 text-sm even:bg-muted/45">
+                      <a
+                        href={`/api/filer/${f.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium hover:text-primary truncate min-w-0 flex-1"
+                        title={f.filename}
+                      >
+                        {f.filename}
+                      </a>
+                      <span className="text-xs text-muted-foreground tabular whitespace-nowrap">{filstoerrelse(f.sizeBytes)}{f.uploadedBy ? ` · ${f.uploadedBy}` : ""}</span>
                       {kanSkrive && <form action={flytFilKategori.bind(null, f.id)} className="flex items-center gap-1.5 shrink-0">
-                        <Select name="category" defaultValue={f.category} aria-label="Flyt til anden kategori" className="h-8 text-xs w-36">
+                        <Select name="category" defaultValue={f.category} aria-label="Flyt til anden kategori" className="h-7 text-xs w-32">
                           {FILKATEGORIER.map((k) => (
                             <option key={k} value={k}>{FILKATEGORI_LABEL_ENTAL[k]}</option>
                           ))}
                         </Select>
-                        <Button size="sm" variant="ghost" type="submit" className="text-xs px-2">Flyt</Button>
+                        <Button size="sm" variant="ghost" type="submit" className="h-7 text-xs px-2">Flyt</Button>
                       </form>}
                       <a
                         href={`/api/filer/${f.id}`}

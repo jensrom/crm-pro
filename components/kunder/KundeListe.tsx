@@ -145,7 +145,7 @@ export function KundeListe({ raekker, initialHotKun = false }: { raekker: Raekke
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b border-border">
+            <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border bg-card">
               {KOLONNER.map((k) => (
                 <th key={k.key} className={cn("px-3 py-2.5 font-medium whitespace-nowrap", k.tal && "text-right", k.gruppe === "kontekst" && "text-muted-foreground/70")}>
                   <button onClick={() => sorter(k.key)} className="inline-flex items-center gap-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
@@ -156,19 +156,17 @@ export function KundeListe({ raekker, initialHotKun = false }: { raekker: Raekke
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody>
             {synlige.map((r) => {
               const p = r.priority ? PRIORITET[r.priority] : null;
               return (
-                <tr key={r.id} className="hover:bg-secondary/60">
-                  <td className="px-3 py-2.5 min-w-[190px]">
-                    <Link href={`/kunder/${r.id}`} className="font-medium hover:text-primary inline-flex items-center gap-1.5">
+                <tr key={r.id} className="border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors">
+                  <td className="px-3 py-2.5 whitespace-nowrap">
+                    <Link href={`/kunder/${r.id}`} className="font-medium hover:text-primary inline-flex items-center gap-1.5" title={`${r.nummer}${r.afdeling ? ` · ${r.afdeling}` : ""}`}>
                       {r.name}
+                      {r.afdeling && <span className="text-xs font-normal text-muted-foreground">· {r.afdeling}</span>}
                       {r.isHot && <Flame className="h-3.5 w-3.5 text-orange-500 shrink-0" aria-label="Hot" />}
                     </Link>
-                    <div className="text-[11px] text-muted-foreground tabular">
-                      {r.nummer}{r.afdeling ? ` · ${r.afdeling}` : ""}
-                    </div>
                   </td>
                   <td className="px-3 py-2.5 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -178,15 +176,15 @@ export function KundeListe({ raekker, initialHotKun = false }: { raekker: Raekke
                   </td>
                   <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{r.country}</td>
                   <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{r.industry ?? "–"}</td>
-                  <td className="px-3 py-2.5">
+                  <td className="px-3 py-2.5 whitespace-nowrap">
                     <ProduktChips produkter={r.produkter} />
                   </td>
                   <td className="px-3 py-2.5 text-right tabular">{r.seats}</td>
                   <td className="px-3 py-2.5 text-right tabular">{r.aktive}</td>
                   <td className={cn("px-3 py-2.5 text-right tabular", r.fuld && "text-danger font-semibold")}>{procent(r.udnyttelse)}</td>
-                  <td className="px-3 py-2.5 text-right tabular">{r.aarsvaerdi > 0 ? kroner(r.aarsvaerdi) : "–"}</td>
+                  <td className="px-3 py-2.5 text-right tabular whitespace-nowrap">{r.aarsvaerdi > 0 ? kroner(r.aarsvaerdi) : "–"}</td>
                   <td className="px-3 py-2.5 text-right tabular text-muted-foreground">{tal(r.employees)}</td>
-                  <td className="px-3 py-2.5 text-right tabular text-muted-foreground">{millioner(r.revenueMdkk)}</td>
+                  <td className="px-3 py-2.5 text-right tabular text-muted-foreground whitespace-nowrap">{millioner(r.revenueMdkk)}</td>
                   <td className="px-3 py-2.5 whitespace-nowrap">{p ? <Badge variant={p.variant}>{p.label}</Badge> : "–"}</td>
                 </tr>
               );
