@@ -15,6 +15,7 @@ import { kroner } from "@/lib/format";
 import { dokNr, subNr } from "@/lib/dokumenter";
 import { dagTekst } from "@/lib/perioder";
 import { linjenavn } from "@/lib/katalog";
+import { faktureringspris, fornyelsesMaanedspris } from "@/lib/licensaftale";
 import { klokken } from "@/lib/format";
 import {
   AKTIVE_STATUS,
@@ -50,8 +51,9 @@ export default async function Fornyelsessag({
   const aktiv = AKTIVE_STATUS.includes(sag.status);
   const sub = subNr(sag.contract.subNumber);
   const dageTil = Math.round((sag.expiresAt.getTime() - nu.getTime()) / 86_400_000);
-  const maanedssum = linjer.reduce((s, l) => s + l.seats * (l.unitPriceMonth ?? l.product.pricePerUserMonth ?? 0), 0);
-  const manglerPris = linjer.some((l) => (l.unitPriceMonth ?? l.product.pricePerUserMonth) == null);
+  // Samme priser som ordren får: faktureringsprisen pr. år (se lib/licensaftale.ts)
+  const maanedssum = linjer.reduce((s, l) => s + (faktureringspris(l) ?? 0) / 12, 0);
+  const manglerPris = linjer.some((l) => faktureringspris(l) == null);
   const licenser = linjer.reduce((n, l) => n + l.seats, 0);
 
   const skabelon = await hentFornyelsesmail();
@@ -105,6 +107,14 @@ export default async function Fornyelsessag({
       {fejl && (
         <Card className="border-danger/40 bg-danger/[0.06]"><CardBody className="text-sm">{fejl.slice(0, 200)}</CardBody></Card>
       )}
+      {data.forlaengesIkke && aktiv && (
+        <Card className="border-danger/40 bg-danger/[0.06]">
+          <CardBody className="text-sm flex gap-2">
+            <TriangleAlert className="h-4 w-4 shrink-0 text-danger mt-0.5" />
+            Licenserne er markeret &quot;Bliver ikke forlænget&quot; på kunden, så aftalen giver ingen påmindelse. Sagen kan stadig bruges, hvis kunden ombestemmer sig.
+          </CardBody>
+        </Card>
+      )}
       {data.skaeveUdloeb && aktiv && (
         <Card className="border-warning/40 bg-warning/[0.06]">
           <CardBody className="text-sm flex gap-2">
@@ -116,7 +126,7 @@ export default async function Fornyelsessag({
 
       {/* Aftalen */}
       <Card>
-        <CardHeader title="Aftalen" description={`Nuværende aftaleperiode ${varighedTekst(data.termMdr)}. Prisen er den aftalte pris pr. bruger pr. md. — ellers listeprisen.`} />
+        <CardHeader title="Aftalen" description={`Nuværende aftaleperiode ${varighedTekst(data.termMdr)}. Pris pr. år er licensens faktureringspris: fast pris, ellers antal × pris pr. bruger/md. × 12.`} />
         <CardBody className="p-0">
           <div className="overflow-x-auto">
             <table className="mobilkort w-full text-sm">
@@ -130,13 +140,13 @@ export default async function Fornyelsessag({
               </thead>
               <tbody className="divide-y divide-border">
                 {linjer.map((l) => {
-                  const pris = l.unitPriceMonth ?? l.product.pricePerUserMonth;
+                  const pris = fornyelsesMaanedspris(l);
                   return (
                     <tr key={l.id}>
-                      <td className="px-5 py-2.5">{linjenavn(l.product)}{l.unitPriceMonth != null && <Badge variant="muted" className="ml-2">aftalt pris</Badge>}</td>
+                      <td className="px-5 py-2.5">{linjenavn(l.product)}{l.agreementType && <Badge variant="muted" className="ml-2">{l.agreementType}</Badge>}{l.invoicePrice != null ? <Badge variant="muted" className="ml-2">fast faktureringspris</Badge> : l.unitPriceMonth != null && <Badge variant="muted" className="ml-2">aftalt pris</Badge>}</td>
                       <td className="px-3 py-2.5 text-right tabular">{l.seats}</td>
                       <td className="px-3 py-2.5 text-right tabular">{pris == null ? "–" : kroner(pris)}</td>
-                      <td className="px-5 py-2.5 text-right tabular">{pris == null ? "–" : kroner(l.seats * pris * 12)}</td>
+                      <td className="px-5 py-2.5 text-right tabular">{faktureringspris(l) == null ? "–" : kroner(faktureringspris(l))}</td>
                     </tr>
                   );
                 })}

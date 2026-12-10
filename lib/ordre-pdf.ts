@@ -32,7 +32,13 @@ export async function ordrePdf(orderId: string) {
   const priser = pids.length
     ? await db.product.findMany({ where: { id: { in: pids } }, select: { id: true, licenseModel: true, pricePerUserMonth: true, oneTimePrice: true } })
     : [];
-  const listeprisFor = new Map(priser.map((p) => [p.id, listepris(p)]));
+  const listeprisFor = new Map(priser.map((p) => [p.id, { model: p.licenseModel, pris: listepris(p) }]));
+  // Kun når linjen sælges på produktets egen model: en PUS-fornyelse (månedspris) af en
+  // perpetual-licens må ikke sammenlignes med licensens engangspris
+  const linjensListepris = (productId: string | null, model: string) => {
+    const p = productId ? listeprisFor.get(productId) : undefined;
+    return p && p.model === model ? p.pris : null;
+  };
 
   const bytes = await lavSalgsdokument({
     kind: o.kind,
@@ -59,7 +65,7 @@ export async function ordrePdf(orderId: string) {
       model: l.licenseModel,
       fra: l.periodStart,
       til: l.periodEnd,
-      listepris: l.productId ? listeprisFor.get(l.productId) ?? null : null,
+      listepris: linjensListepris(l.productId, l.licenseModel),
     })),
     note: o.note,
     betingelser: familier,

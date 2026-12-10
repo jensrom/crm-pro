@@ -30,7 +30,7 @@ export default async function KommendeUdloeb({ searchParams }: { searchParams: P
   const alle = await hentKommendeUdloeb();
   const raekker = vindue.dage == null ? alle : alle.filter((r) => r.dageTil <= vindue.dage);
 
-  const paamind = alle.filter((r) => AKTIVE_STATUS.includes(r.status) && r.dageTil <= PAAMINDELSE_DAGE);
+  const paamind = alle.filter((r) => AKTIVE_STATUS.includes(r.status) && !r.forlaengesIkke && r.dageTil <= PAAMINDELSE_DAGE);
   const vaerdi = paamind.reduce((s, r) => s + (r.aarspris ?? 0), 0);
   const sendt = paamind.filter((r) => r.status === "sendt").length;
 
@@ -76,7 +76,7 @@ export default async function KommendeUdloeb({ searchParams }: { searchParams: P
                 <tbody className="divide-y divide-border">
                   {raekker.map((r) => {
                     const s = sagsstatus(r.status);
-                    const venter = AKTIVE_STATUS.includes(r.status);
+                    const venter = AKTIVE_STATUS.includes(r.status) && !r.forlaengesIkke;
                     return (
                       <tr key={r.id} className={cn("hover:bg-secondary/60", venter && r.dageTil <= PAAMINDELSE_DAGE && "bg-warning/[0.04]")}>
                         <td className="px-5 py-2.5"><Link href={`/kunder/${r.kunde.id}`} className="font-medium hover:text-primary">{r.kunde.name}</Link></td>
@@ -91,7 +91,7 @@ export default async function KommendeUdloeb({ searchParams }: { searchParams: P
                         <td className="px-3 py-2.5 text-right tabular">{r.aarspris == null ? <span className="text-muted-foreground">mangler pris</span> : kroner(r.aarspris)}</td>
                         <td className="px-3 py-2.5 text-right tabular">{varighedTekst(r.termMdr)}</td>
                         <td className="px-3 py-2.5">
-                          <Badge variant={s.variant}>{s.label}</Badge>
+                          {r.forlaengesIkke ? <Badge variant="danger">Forlænges ikke</Badge> : <Badge variant={s.variant}>{s.label}</Badge>}
                           {r.hosIntern && (
                             <Link href={`/ordrer/${r.hosIntern.id}#intern`} className="block mt-1 text-xs text-muted-foreground hover:text-primary whitespace-nowrap">
                               {r.hosIntern.nr} · {findInternStatus(r.hosIntern.internStatus)?.label}

@@ -95,6 +95,18 @@ User ── SenderProfile        Settings (én række, id = "singleton")
 Alle fremmednøgler har et indeks. Kunden er roden. Sletter du en kunde, går
 alt med, undtagen tilbud og ordrer, som bliver stående som dokumenter.
 
+## Licensaftalen — én sandhed
+
+`lib/licensaftale.ts` ejer reglerne for en licenslinjes periode, udløb og pris. Princippet:
+**tomt felt = følger systemet, udfyldt = bevidst afvigelse.** Ingen værdi kopieres.
+
+- Aftale dato: abonnement = linjens periode; perpetual = `agreementStart/End` (fx PUS). Med en
+  slutdato indgår perpetual i fornyelser på lige fod med abonnementer.
+- Lev. aftale dato: `supplierStart/End`, ellers = aftale dato. Nulstilles ved fornyelse.
+- Faktureringspris: `invoicePrice`, ellers antal × pris pr. bruger/md. × 12. Bevispris følger den.
+  Samme tal bruges af kundens årsværdi (`lib/pricing.ts`), fornyelsessagen og fornyelsesordren.
+- Kontaktperson er en relation til kundens kontakt; I Salesforce vises også ud fra ordrernes link.
+
 ## Fornyelser
 
 Hver SUB-nøgle med abonnementer har altid én aktuel `RenewalCase` på sit udløb

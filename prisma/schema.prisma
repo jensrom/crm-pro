@@ -117,6 +117,9 @@ model Contact {
   activities Activity[]
   tickets    Ticket[]
 
+  /// Licenslinjer hvor kontakten er aftalens kontaktperson
+  licensAftaler CustomerProduct[]
+
   @@index([companyId])
   @@map("contacts")
 }
@@ -330,6 +333,33 @@ model CustomerProduct {
   notes           String?
   isActive        Boolean   @default(true)
 
+  // --- Licensnøgle og aftaledata (kortet "Licensnøgle & aftale" på produktet) ---
+  /// Kundens nøgler/koder som fri tekst, fx IdusKey, Customer ID og password
+  licenseKeys      String?
+  /// "Navn på abonnent" — hvis abonnementet står i et andet navn end kunden
+  subscriberName   String?
+  /// Kontaktperson på aftalen — en af kundens kontakter
+  contactId        String?
+  /// Abonnementsnummer hos leverandøren, fx PUS_DUS_04201005
+  agreementNumber  String?
+  /// Aftaletype, fx PUS
+  agreementType    String?
+  agreementGroup   Int?
+  /// Markeret i Salesforce manuelt. Vises også, når en ordre på aftalen har et Salesforce-link.
+  inSalesforce     Boolean   @default(false)
+  /// Pr. år. Tom = beregnet (antal × pris pr. bruger/md. × 12). Bevispris tom = faktureringspris.
+  certificatePrice Float?
+  invoicePrice     Float?
+  euroPrice        Float?
+  /// Aftaleperiode for perpetual (fx PUS) — med en slutdato indgår den i fornyelser. Abonnementer bruger startDate/endDate.
+  agreementStart   DateTime?
+  agreementEnd     DateTime?
+  /// Leverandøraftalens periode. Tom = følger kundens aftale. Nulstilles ved fornyelse.
+  supplierStart    DateTime?
+  supplierEnd      DateTime?
+  /// Bliver ikke forlænget: ingen påmindelse om fornyelse
+  noRenewal        Boolean   @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   /// Initialer på den der gemte sidst. Tom = ukendt (fx indlæst data).
@@ -338,11 +368,13 @@ model CustomerProduct {
   company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
   product        Product         @relation(fields: [productId], references: [id])
   contract       Contract?       @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  contact        Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
   licenseChanges LicenseChange[]
 
   @@index([companyId, isActive])
   @@index([contractId])
   @@index([productId])
+  @@index([contactId])
   @@map("customer_products")
 }
 

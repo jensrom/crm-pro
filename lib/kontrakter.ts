@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { aftaleUdloeb, dagStart, maanederMellem } from "@/lib/perioder";
+import { dagStart, maanederMellem } from "@/lib/perioder";
+import { harLoebendeAftale, linjeUdloeb, type AftaleLinje } from "@/lib/licensaftale";
 import { produktNoegle } from "@/lib/pakker";
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -123,19 +124,14 @@ export async function ryddTommeKontrakter(companyId: string) {
   await db.contract.deleteMany({ where: { companyId, lines: { none: {} }, orders: { none: {} } } });
 }
 
-type LinjeMedProdukt = {
-  startDate: Date;
-  endDate: Date | null;
-  termMonths: number;
-  isActive: boolean;
-  product: { licenseModel: string };
-};
+type LinjeMedProdukt = AftaleLinje & { isActive: boolean };
 
-const erAbonnement = (l: LinjeMedProdukt) => l.isActive && l.product.licenseModel !== "perpetual" && l.product.licenseModel !== "fee";
+/** Linjer med en løbende aftale: abonnementer og perpetual med aftaledato (fx PUS). Se lib/licensaftale.ts. */
+const erAbonnement = (l: LinjeMedProdukt) => harLoebendeAftale(l);
 
-/** Nøglens udløb: det seneste udløb blandt dens aktive abonnementslinjer. Null = ingen abonnementer. */
+/** Nøglens udløb: det seneste udløb blandt dens løbende aftaler. Null = ingen løbende aftaler. */
 export function kontraktUdloeb(linjer: LinjeMedProdukt[], nu = new Date()): Date | null {
-  const datoer = linjer.filter(erAbonnement).map((l) => aftaleUdloeb(l, nu));
+  const datoer = linjer.filter(erAbonnement).map((l) => linjeUdloeb(l, nu)).filter((d): d is Date => !!d);
   if (!datoer.length) return null;
   return datoer.reduce((a, b) => (b > a ? b : a));
 }
@@ -148,7 +144,7 @@ export function kontraktTerm(linjer: LinjeMedProdukt[]) {
 
 /** Har nøglens abonnementslinjer forskellige udløb? Så skal brugeren se det. */
 export function forskelligeUdloeb(linjer: LinjeMedProdukt[], nu = new Date()) {
-  const s = new Set(linjer.filter(erAbonnement).map((l) => aftaleUdloeb(l, nu).toDateString()));
+  const s = new Set(linjer.filter(erAbonnement).map((l) => linjeUdloeb(l, nu)?.toDateString()));
   return s.size > 1;
 }
 
