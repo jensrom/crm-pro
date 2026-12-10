@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { kontraktTerm, kontraktUdloeb, forskelligeUdloeb } from "@/lib/kontrakter";
 import { dagTekst, plusDage, slutFraMaaneder } from "@/lib/perioder";
 import { linjenavn } from "@/lib/katalog";
+import { faktureringspris, fornyelsesMaanedspris, harLoebendeAftale, type AftaleLinje } from "@/lib/licensaftale";
 import { dokNr, subNr } from "@/lib/dokumenter";
 import { medLoebenummer } from "@/lib/nummerserie";
 import { arkiverOrdre, naesteOrdrenummer } from "@/lib/ordre-pdf";
@@ -62,7 +63,14 @@ export async function sikrFornyelsessager(nu = new Date()) {
     select: {
       id: true,
       companyId: true,
-      lines: { where: { isActive: true }, select: { startDate: true, endDate: true, termMonths: true, isActive: true, product: { select: { licenseModel: true } } } },
+      lines: {
+        where: { isActive: true },
+        select: {
+          seats: true, unitPriceMonth: true, startDate: true, endDate: true, termMonths: true, isActive: true,
+          agreementStart: true, agreementEnd: true,
+          product: { select: { licenseModel: true, pricePerUserMonth: true } },
+        },
+      },
       renewalCases: { where: { status: { in: AKTIVE_STATUS } }, select: { id: true, expiresAt: true } },
     },
   });
@@ -81,29 +89,54 @@ export async function sikrFornyelsessager(nu = new Date()) {
     });
   }
   if (nye.length) await db.renewalCase.createMany({ data: nye, skipDuplicates: true });
+
+  // Står udløbet igen på en dato, hvis sag er lukket eller accepteret (fx efter en rettelse af
+  // datoen), genåbnes den sag — ellers ville aftalen stå uden påmindelse.
+  if (nye.length) {
+    const aktuel = new Map(nye.map((n) => [n.contractId, n.expiresAt.getTime()]));
+    const afsluttede = await db.renewalCase.findMany({
+      where: {
+        contractId: { in: [...aktuel.keys()] },
+        // En accept der lige er i gang (datoen er ikke flyttet endnu) må ikke genåbnes
+        OR: [{ status: "lukket" }, { status: "accepteret", decidedAt: { lt: new Date(nu.getTime() - 10 * 60_000) } }],
+      },
+      select: { id: true, contractId: true, expiresAt: true },
+    });
+    const genaabn = afsluttede.filter((c) => aktuel.get(c.contractId) === c.expiresAt.getTime()).map((c) => c.id);
+    if (genaabn.length) {
+      await db.renewalCase.updateMany({
+        where: { id: { in: genaabn }, status: "lukket" },
+        data: { status: "aaben", note: null },
+      });
+      await db.renewalCase.updateMany({
+        where: { id: { in: genaabn }, status: "accepteret" },
+        data: { status: "aaben", years: null, orderId: null, decidedAt: null, decidedBy: null, note: "Genåbnet: aftalen udløber igen på denne dato" },
+      });
+    }
+  }
 }
 
-type LinjeMedProdukt = {
-  seats: number;
-  unitPriceMonth: number | null;
+type LinjeMedProdukt = AftaleLinje & {
+  noRenewal?: boolean;
   product: { name: string; licenseModel: string; pricePerUserMonth: number | null; family: { name: string } | null };
 };
 
-const erAbonnement = (l: { product: { licenseModel: string } }) => l.product.licenseModel !== "perpetual" && l.product.licenseModel !== "fee";
-const maanedspris = (l: LinjeMedProdukt) => l.unitPriceMonth ?? l.product.pricePerUserMonth;
+/** Linjer med en løbende aftale (abonnement eller perpetual med PUS-aftale) — se lib/licensaftale.ts. */
+const erAbonnement = (l: AftaleLinje) => harLoebendeAftale({ ...l, isActive: true });
+const maanedspris = (l: LinjeMedProdukt) => fornyelsesMaanedspris(l);
 
 /** Nøglens produkt i én tekst — en nøgle hører til ét produkt, men kan have flere pakker. */
 export function produktTekst(linjer: LinjeMedProdukt[]) {
   return [...new Set(linjer.filter(erAbonnement).map((l) => linjenavn(l.product)))].join(", ") || "–";
 }
 
-/** Årsprisen for nøglens abonnementer. null = en linje mangler pris. */
+/** Årsprisen for nøglens løbende aftaler = summen af faktureringspriserne. null = en linje mangler pris. */
 export function aarspris(linjer: LinjeMedProdukt[]) {
   let sum = 0;
   for (const l of linjer.filter(erAbonnement)) {
-    const p = maanedspris(l);
+    const p = faktureringspris(l);
     if (p == null) return null;
-    sum += l.seats * p * 12;
+    sum += p;
   }
   return sum;
 }
@@ -280,7 +313,7 @@ export async function accepterFornyelsessag(id: string, aarValg: number, mig: { 
 
   const laast = await db.renewalCase.updateMany({
     where: { id, status: { in: AKTIVE_STATUS } },
-    data: { status: "accepteret", years: aarValg, decidedAt: new Date(), decidedBy: mig.initials, updatedBy: mig.initials },
+    data: { status: "accepteret", years: aarValg, decidedAt: new Date(), decidedBy: mig.initials, note: null, updatedBy: mig.initials },
   });
   if (laast.count === 0) throw new SagFejl("Sagen er allerede afgjort");
 
@@ -322,7 +355,7 @@ export async function accepterFornyelsessag(id: string, aarValg: number, mig: { 
                 productId: l.productId,
                 customerProductId: l.id,
                 lineKind: "fornyelse",
-                description: `Fornyelse: ${linjenavn(l.product)}`,
+                description: `Fornyelse: ${linjenavn(l.product)}${l.agreementType ? ` (${l.agreementType})` : ""}`,
                 details: l.product.documentText,
                 quantity: l.seats,
                 unitPrice: maanedspris(l),

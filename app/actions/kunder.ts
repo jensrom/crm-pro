@@ -158,6 +158,12 @@ export async function gemLicenslinje(kundeId: string, formData: FormData) {
   opfrisk(kundeId);
 }
 
+async function kontaktPaaKunde(kundeId: string, id: string | null) {
+  if (!id) return null;
+  const k = await db.contact.findFirst({ where: { id, companyId: kundeId }, select: { id: true } });
+  return k?.id ?? null;
+}
+
 /** Kortet "Licensnøgle & aftale" på produktet: nøgler, abonnementsnummer, priser og aftaledatoer. */
 export async function gemLicensdata(kundeId: string, linjeId: string, formData: FormData) {
   const mig = await kraevSkriv("salg");
@@ -170,7 +176,8 @@ export async function gemLicensdata(kundeId: string, linjeId: string, formData: 
     data: {
       licenseKeys: kort("licenseKeys", 10_000),
       subscriberName: kort("subscriberName"),
-      contactPerson: kort("contactPerson"),
+      // Kun en af kundens egne kontakter
+      contactId: (await kontaktPaaKunde(kundeId, f.tekst("contactId"))),
       agreementNumber: kort("agreementNumber", 100),
       agreementType: kort("agreementType", 40),
       agreementGroup: f.heltal("agreementGroup"),

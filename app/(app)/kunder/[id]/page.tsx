@@ -9,7 +9,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { db } from "@/lib/db";
 import { forskelligeUdloeb, kontraktUdloeb, sikrKontrakter } from "@/lib/kontrakter";
 import { noegletal } from "@/lib/analysis";
-import { gaeldendeMaanedspris } from "@/lib/pricing";
+import { gaeldendeMaanedspris, linjeAarsvaerdi } from "@/lib/pricing";
 import { ProduktMaerke } from "@/lib/produktstil";
 import { dato, datoKort, kroner, millioner, procent, tal } from "@/lib/format";
 import {
@@ -155,7 +155,7 @@ export default async function KundeSide({
   const linjeFormular = (l: Linje) => {
                 const perpetual = l.product.licenseModel === "perpetual";
                 const pris = gaeldendeMaanedspris(l.unitPriceMonth, l.product);
-                const aar = pris == null || perpetual ? null : l.seats * pris * 12;
+                const aar = linjeAar(l);
                 return (
                   <form key={l.id} action={gemLicenslinje.bind(null, kunde.id)} className="rounded-lg border border-border p-4 flex flex-col gap-3">
                     <input type="hidden" name="linjeId" value={l.id} />
@@ -275,9 +275,10 @@ export default async function KundeSide({
   const linjeHistorik = valgtLinje
     ? kunde.licenseChanges.filter((c) => (c.customerProductId ? c.customerProductId === valgtLinje.id : c.productId === valgtLinje.productId))
     : [];
+  // Løbende årsværdi: samme regel som fornyelser og ordrer (lib/licensaftale.ts). Perpetual uden aftale = –
   const linjeAar = (l: Linje) => {
-    const pris = gaeldendeMaanedspris(l.unitPriceMonth, l.product);
-    return pris == null || l.product.licenseModel === "perpetual" ? null : l.seats * pris * 12;
+    const v = linjeAarsvaerdi(l);
+    return v === 0 && l.product.licenseModel === "perpetual" ? null : v;
   };
 
 
@@ -508,7 +509,7 @@ export default async function KundeSide({
                                 {l.noRenewal && <Badge variant="danger" className="shrink-0">Forlænges ikke</Badge>}
                               </span>
                               <span className="block text-[11px] text-muted-foreground tabular truncate">
-                                {perpetual ? "Perpetual" : `udløber ${dagTekst(aftaleUdloeb(l))}`}{l.seats > 0 && !perpetual && l.unitPriceMonth != null ? " · aftalt pris" : ""}
+                                {perpetual ? (l.agreementEnd ? `Perpetual · ${l.agreementType ?? "aftale"} udløber ${dagTekst(l.agreementEnd)}` : "Perpetual") : `udløber ${dagTekst(aftaleUdloeb(l))}`}{l.seats > 0 && !perpetual && l.unitPriceMonth != null ? " · aftalt pris" : ""}
                               </span>
                             </span>
                           </span>
@@ -582,10 +583,14 @@ export default async function KundeSide({
               <Licensdata
                 kundeId={kunde.id}
                 l={valgtLinje}
-                aftale={valgtLinje.product.licenseModel === "perpetual" ? null : { fra: valgtLinje.startDate, til: aftaleUdloeb(valgtLinje) }}
                 redigerer={rediger === "licens"}
                 skrive={salgS}
-                kontakter={kunde.contacts.map((c) => `${c.firstName} ${c.lastName}`.trim())}
+                kontakter={kunde.contacts.map((c) => ({ id: c.id, navn: `${c.firstName} ${c.lastName}`.trim(), email: c.email, phone: c.phone }))}
+                salesforce={(() => {
+                  // En ordre på samme SUB-nøgle med Salesforce-link → licensen står i Salesforce
+                  const o = kunde.contracts.find((k) => k.id === valgtLinje.contractId)?.orders.find((x) => x.salesforceUrl);
+                  return o?.salesforceUrl ? { nr: dokNr(o), url: o.salesforceUrl } : null;
+                })()}
                 kundenavn={kunde.name}
                 aftaletyper={aftaletyper}
               />

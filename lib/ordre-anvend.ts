@@ -7,8 +7,9 @@ import { kontraktTerm } from "@/lib/kontrakter";
 
 /**
  * Lægger en ordrebekræftelse over på kundens aftaler:
- *   • fornyelser → aftalens udløb flyttes til linjens slutdato, aftaleperioden følger fornyelsens
- *     længde (12/24/36 mdr.), og antal rettes, hvis det er ændret
+ *   • fornyelser → aftalens udløb flyttes til linjens slutdato (perpetual/PUS: aftaledatoerne),
+ *     aftaleperioden følger fornyelsens længde (12/24/36 mdr.), leverandøraftalen følger med,
+ *     og antal rettes, hvis det er ændret
  *   • nye licenser → registreres som tilkøb; findes licensen ikke på kunden, oprettes linjen
  *     med ordrelinjens periode
  *   • tilkøb på en SUB-nøgle → antallet lægges på nøglens linje med licensen; har nøglen ikke
@@ -36,9 +37,15 @@ export async function anvendOrdrePaaKunde(orderId: string, initials: string | nu
         await tx.customerProduct.update({
           where: { id: cp.id },
           data: {
-            ...(l.periodEnd ? { endDate: l.periodEnd } : {}),
+            // Abonnement: udløbet flyttes. Perpetual (fx PUS): aftaleperioden er linjens egne aftaledatoer.
+            ...(cp.product.licenseModel === "perpetual"
+              ? { ...(l.periodStart ? { agreementStart: l.periodStart } : {}), ...(l.periodEnd ? { agreementEnd: l.periodEnd } : {}) }
+              : l.periodEnd ? { endDate: l.periodEnd } : {}),
             // Fornyes der for 1, 2 eller 3 år, bliver det aftalens periode fremover
             ...(l.months && [12, 24, 36].includes(l.months) ? { termMonths: l.months } : {}),
+            // Leverandøraftalen følger kundens nye periode (en manuel dato nulstilles)
+            supplierStart: null,
+            supplierEnd: null,
           },
         });
         if (l.quantity !== cp.seats) {

@@ -5,6 +5,7 @@
  * Antal ansatte og omsætning indgår aldrig i en pris eller et scope — det er
  * baggrundsviden om virksomhedens størrelse, ikke et beregningsgrundlag.
  */
+import { loebendeAarsvaerdi } from "@/lib/licensaftale";
 
 export const PAKKER = [
   { tier: "small",  navn: "Small",  pris: 330, sortOrder: 1 },
@@ -29,19 +30,28 @@ export function aarsvaerdi(seats: number, maanedspris: number | null) {
   return maanedspris == null ? null : seats * maanedspris * 12;
 }
 
+type PrisLinjeLøs = {
+  seats: number;
+  unitPriceMonth: number | null;
+  invoicePrice?: number | null;
+  agreementEnd?: Date | null;
+  product: PakkeInfo;
+};
+
+/** Én linjes løbende årsværdi — samme regel som fornyelser og ordrer (lib/licensaftale.ts). */
+export function linjeAarsvaerdi(l: PrisLinjeLøs) {
+  return loebendeAarsvaerdi({
+    ...l,
+    product: { licenseModel: l.product?.licenseModel ?? "sub", pricePerUserMonth: l.product?.pricePerUserMonth ?? null },
+  });
+}
+
 /** Summerer årsværdien af en række pakkelinjer. Linjer uden pris tælles som 0. */
-export function samletAarsvaerdi(
-  linjer: { seats: number; unitPriceMonth: number | null; product: PakkeInfo }[]
-) {
-  return linjer.reduce((sum, l) => {
-    const pris = gaeldendeMaanedspris(l.unitPriceMonth, l.product);
-    return sum + (pris == null ? 0 : l.seats * pris * 12);
-  }, 0);
+export function samletAarsvaerdi(linjer: PrisLinjeLøs[]) {
+  return linjer.reduce((sum, l) => sum + (linjeAarsvaerdi(l) ?? 0), 0);
 }
 
 /** Hvor mange linjer mangler en pris — så tallet ikke læses som fuldstændigt. */
-export function linjerUdenPris(
-  linjer: { unitPriceMonth: number | null; product: PakkeInfo }[]
-) {
-  return linjer.filter((l) => gaeldendeMaanedspris(l.unitPriceMonth, l.product) == null).length;
+export function linjerUdenPris(linjer: PrisLinjeLøs[]) {
+  return linjer.filter((l) => linjeAarsvaerdi(l) == null).length;
 }
