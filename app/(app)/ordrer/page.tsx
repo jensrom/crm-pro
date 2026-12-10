@@ -161,12 +161,12 @@ export default async function OrdrelisteSide({
                           </span>
                         </td>
                         <td className="px-3 py-2.5 tabular text-muted-foreground whitespace-nowrap">{datoKort(o.orderDate)}</td>
-                        <td className="px-3 py-2.5 min-w-[180px]">
+                        <td className="px-3 py-2.5 whitespace-nowrap max-w-[16rem] truncate">
                           {o.company
                             ? <Link href={`/kunder/${o.company.id}?fane=dokumenter`} className="hover:text-primary">{o.company.name}</Link>
                             : <span>{o.recipientName} <span className="text-xs text-muted-foreground">(ingen kunde)</span></span>}
                         </td>
-                        <td className="px-3 py-2.5 text-muted-foreground">{o.reference ?? "–"}</td>
+                        <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap max-w-[10rem] truncate">{o.reference ?? "–"}</td>
                         <td className="px-3 py-2.5 text-right tabular">{o.lines.length}</td>
                         <td className="px-3 py-2.5 text-right tabular font-medium whitespace-nowrap">{kroner(ordreTotal(o.lines))}</td>
                         <td className="px-3 py-2.5 text-xs whitespace-nowrap">

@@ -82,17 +82,13 @@ export default async function LeadsSide() {
                         <td className="px-5 py-2.5 whitespace-nowrap">
                           <Link href={`/kunder/${d.company.id}?fane=salg`} className="font-medium hover:text-primary">{d.company.name}</Link>
                         </td>
-                        <td className="px-3 py-2.5 min-w-[220px]">
-                          <div>{d.title}</div>
-                          {d.nextStep && (
-                            <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                              <ArrowRight className="h-3 w-3 text-primary" /> {d.nextStep}
-                            </div>
-                          )}
+                        <td className="px-3 py-2.5 max-w-[420px] truncate" title={d.nextStep ? `Næste skridt: ${d.nextStep}` : undefined}>
+                          {d.title}
+                          {d.nextStep && <span className="text-xs text-muted-foreground"> <ArrowRight className="inline h-3 w-3 text-primary" /> {d.nextStep}</span>}
                         </td>
-                        <td className="px-3 py-2.5 text-muted-foreground">{d.product?.name ?? "–"}</td>
+                        <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{d.product?.name ?? "–"}</td>
                         <td className="px-3 py-2.5 text-right tabular">{d.seatDelta ?? "–"}</td>
-                        <td className="px-3 py-2.5 text-right tabular">{v != null ? kroner(v) : "–"}</td>
+                        <td className="px-3 py-2.5 text-right tabular whitespace-nowrap">{v != null ? kroner(v) : "–"}</td>
                         <td className={cn("px-3 py-2.5 text-right tabular whitespace-nowrap", alder > 30 ? "text-warning font-medium" : "text-muted-foreground")} title={`Oprettet ${datoKort(d.createdAt)}`}>
                           {alder === 0 ? "i dag" : `${alder} d.`}
                         </td>

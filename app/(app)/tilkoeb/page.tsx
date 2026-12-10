@@ -149,16 +149,15 @@ export default async function TilkoebSide({
                     <th className="px-5 py-2.5 font-medium text-right">Værdi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody>
                   {licensRaekker.map((r) => (
-                    <tr key={r.navn + r.produkt}>
-                      <td className="px-5 py-2.5">
-                        <div className="font-medium">{r.navn}</div>
-                        <div className="text-xs text-muted-foreground">{r.produkt} · {licensmodel(r.model).kort}</div>
+                    <tr key={r.navn + r.produkt} className="border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors">
+                      <td className="px-5 py-2.5 whitespace-nowrap" title={`${r.produkt} · ${licensmodel(r.model).label}`}>
+                        <span className="font-medium">{r.navn}</span> <span className="text-xs text-muted-foreground">· {r.produkt}</span>
                       </td>
                       <td className="px-3 py-2.5 text-right tabular text-success">{r.plus || "–"}</td>
                       <td className="px-3 py-2.5 text-right tabular text-danger">{r.minus || "–"}</td>
-                      <td className="px-5 py-2.5 text-right tabular">
+                      <td className="px-5 py-2.5 text-right tabular whitespace-nowrap">
                         {kroner(r.vaerdi)}
                         <span className="text-xs text-muted-foreground">{r.model === "perpetual" ? " engang" : "/år"}</span>
                       </td>
@@ -176,28 +175,19 @@ export default async function TilkoebSide({
             {poster.length === 0 ? (
               <div className="px-5"><EmptyState title="Ingen tilkøb i perioden" icon={PackagePlus} /></div>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-border/60">
                 {poster.map((p) => {
                   const perpetual = p.licenseModel === "perpetual";
                   const v = p.unitPrice == null ? null : vaerdi(p) * (perpetual ? 1 : 12);
                   return (
-                    <li key={p.id} className="px-5 py-2.5 flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-sm flex items-center gap-1.5">
-                          {p.quantity > 0
-                            ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
-                            : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}
-                          <span className="font-medium tabular">{Math.abs(p.quantity)}</span> × {p.product.name}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          <Link href={`/kunder/${p.company.id}#tilkoeb`} className="hover:text-primary">{p.company.name}</Link>
-                          {" · "}<span className="tabular">{datoKort(p.date)}</span>
-                          {" · "}<span className="tabular">{p.seatsBefore} → {p.seatsAfter}</span>
-                          {p.createdBy && ` · ${p.createdBy}`}
-                          {p.note && ` · ${p.note}`}
-                        </div>
-                      </div>
-                      <span className={cn("text-xs tabular shrink-0", v != null && v < 0 && "text-danger")}>
+                    <li key={p.id} className="px-5 py-2.5 flex items-center gap-3 text-sm even:bg-muted/45" title={p.note ?? undefined}>
+                      {p.quantity > 0
+                        ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
+                        : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}
+                      <span className="whitespace-nowrap"><span className="font-medium tabular">{Math.abs(p.quantity)}</span> × {p.product.name}</span>
+                      <Link href={`/kunder/${p.company.id}?fane=produkter`} className="truncate min-w-0 flex-1 text-muted-foreground hover:text-primary">{p.company.name}</Link>
+                      <span className="text-xs text-muted-foreground tabular whitespace-nowrap">{datoKort(p.date)} · {p.seatsBefore} → {p.seatsAfter}{p.createdBy ? ` · ${p.createdBy}` : ""}</span>
+                      <span className={cn("text-xs tabular whitespace-nowrap w-28 text-right", v != null && v < 0 && "text-danger")}>
                         {v == null ? "ingen pris" : `${v > 0 ? "+" : ""}${kroner(v)}${perpetual ? " engang" : "/år"}`}
                       </span>
                     </li>

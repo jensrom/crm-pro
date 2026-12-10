@@ -63,7 +63,7 @@ export default async function KommendeUdloeb({ searchParams }: { searchParams: P
             <div className="overflow-x-auto">
               <table className="mobilkort w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b border-border">
+                  <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border bg-card">
                     <th className="px-5 py-2.5 font-medium">Kunde</th>
                     <th className="px-3 py-2.5 font-medium">Produkt</th>
                     <th className="px-3 py-2.5 font-medium">Udløber</th>
@@ -73,34 +73,35 @@ export default async function KommendeUdloeb({ searchParams }: { searchParams: P
                     <th className="px-5 py-2.5" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody>
                   {raekker.map((r) => {
                     const s = sagsstatus(r.status);
                     const venter = AKTIVE_STATUS.includes(r.status) && !r.forlaengesIkke;
                     return (
-                      <tr key={r.id} className={cn("hover:bg-secondary/60", venter && r.dageTil <= PAAMINDELSE_DAGE && "bg-warning/[0.04]")}>
-                        <td className="px-5 py-2.5"><Link href={`/kunder/${r.kunde.id}`} className="font-medium hover:text-primary">{r.kunde.name}</Link></td>
-                        <td className="px-3 py-2.5">
-                          {r.produkt}
-                          <div className="text-xs text-muted-foreground">{r.sub} · {r.licenser} {r.licenser === 1 ? "licens" : "licenser"}</div>
+                      <tr key={r.id} className={cn("border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors", venter && r.dageTil <= PAAMINDELSE_DAGE && "!bg-warning/[0.06]")}>
+                        <td className="px-5 py-2.5 whitespace-nowrap"><Link href={`/fornyelser/${r.id}`} className="font-medium hover:text-primary">{r.kunde.name}</Link></td>
+                        <td className="px-3 py-2.5 whitespace-nowrap" title={`${r.licenser} ${r.licenser === 1 ? "licens" : "licenser"}`}>
+                          {r.produkt} <span className="text-xs text-muted-foreground tabular">· {r.sub}</span>
                         </td>
-                        <td className="px-3 py-2.5 tabular">
+                        <td className="px-3 py-2.5 tabular whitespace-nowrap">
                           <span className={cn(venter && r.dageTil < 0 ? "text-danger font-medium" : venter && r.dageTil <= PAAMINDELSE_DAGE ? "text-warning font-medium" : "")}>{dagTekst(r.udloeb)}</span>
-                          <div className="text-xs text-muted-foreground">{r.dageTil < 0 ? `udløbet for ${-r.dageTil} dage siden` : r.dageTil === 0 ? "i dag" : `om ${r.dageTil} dage`}</div>
+                          <span className="ml-2 text-xs text-muted-foreground">{r.dageTil < 0 ? `−${-r.dageTil} d.` : r.dageTil === 0 ? "i dag" : `${r.dageTil} d.`}</span>
                         </td>
-                        <td className="px-3 py-2.5 text-right tabular">{r.aarspris == null ? <span className="text-muted-foreground">mangler pris</span> : kroner(r.aarspris)}</td>
-                        <td className="px-3 py-2.5 text-right tabular">{varighedTekst(r.termMdr)}</td>
-                        <td className="px-3 py-2.5">
-                          {r.forlaengesIkke ? <Badge variant="danger">Forlænges ikke</Badge> : <Badge variant={s.variant}>{s.label}</Badge>}
-                          {r.hosIntern && (
-                            <Link href={`/ordrer/${r.hosIntern.id}#intern`} className="block mt-1 text-xs text-muted-foreground hover:text-primary whitespace-nowrap">
-                              {r.hosIntern.nr} · {findInternStatus(r.hosIntern.internStatus)?.label}
-                            </Link>
-                          )}
+                        <td className="px-3 py-2.5 text-right tabular whitespace-nowrap">{r.aarspris == null ? <span className="text-muted-foreground">mangler pris</span> : kroner(r.aarspris)}</td>
+                        <td className="px-3 py-2.5 text-right tabular whitespace-nowrap">{varighedTekst(r.termMdr)}</td>
+                        <td className="px-3 py-2.5 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1">
+                            {r.forlaengesIkke ? <Badge variant="danger">Forlænges ikke</Badge> : <Badge variant={s.variant}>{s.label}</Badge>}
+                            {r.hosIntern && (
+                              <Link href={`/ordrer/${r.hosIntern.id}#intern`} title={`${r.hosIntern.nr} hos intern salg`}>
+                                <Badge variant={findInternStatus(r.hosIntern.internStatus)?.variant ?? "info"}>{findInternStatus(r.hosIntern.internStatus)?.kort}</Badge>
+                              </Link>
+                            )}
+                          </span>
                         </td>
                         <td className="px-5 py-2 text-right">
-                          <Link href={`/fornyelser/${r.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-                            Åbn sag <ArrowRight className="h-3.5 w-3.5" />
+                          <Link href={`/fornyelser/${r.id}`} aria-label="Åbn sag" className="inline-grid place-items-center h-7 w-7 rounded-md text-muted-foreground hover:text-primary hover:bg-secondary">
+                            <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         </td>
                       </tr>

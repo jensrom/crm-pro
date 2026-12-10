@@ -622,38 +622,22 @@ export default async function KundeSide({
                     const perpetual = c.licenseModel === "perpetual";
                     const vaerdi = c.unitPrice == null ? null : c.quantity * c.unitPrice * (perpetual ? 1 : 12);
                     return (
-                      <li key={c.id} className="px-5 py-2.5 flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium flex items-center gap-1.5">
-                            {c.quantity > 0
-                              ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
-                              : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}
-                            <span className="tabular">{Math.abs(c.quantity)}</span> × {c.product.name}
-                          </div>
-                          <div className="text-xs text-muted-foreground tabular">
-                            {datoKort(c.date)} · {c.seatsBefore} → {c.seatsAfter} licenser
-                            {c.unitPrice != null && ` · ${kroner(c.unitPrice)} ${licensmodel(c.licenseModel).enhed}`}
-                            {c.createdBy && ` · ${c.createdBy}`}
-                          </div>
-                          {c.note && <p className="text-xs text-muted-foreground mt-0.5">{c.note}</p>}
-                        </div>
-                        <div className="flex items-start gap-2 shrink-0">
-                          <div className="flex flex-col items-end">
-                            {vaerdi != null && (
-                              <span className={cn("text-xs tabular", vaerdi < 0 ? "text-danger" : "text-foreground")}>
-                                {vaerdi > 0 ? "+" : ""}{kroner(vaerdi)}{perpetual ? " engang" : "/år"}
-                              </span>
-                            )}
-                            <DageSiden dato={aendringsDato(c).toISOString()} className="text-[11px] text-muted-foreground mt-0.5" />
-                          </div>
-                          {mig?.erAdmin && (
-                            <form action={fortrydLicensaendring.bind(null, c.id)}>
-                              <BekraeftSlet hvad="registreringen" detalje="Posten slettes, og licensantallet sættes tilbage." title="Fortryd — sletter posten og sætter licensantallet tilbage" className="p-1 rounded text-muted-foreground hover:text-danger">
-                                <Undo2 className="h-3.5 w-3.5" />
-                              </BekraeftSlet>
-                            </form>
-                          )}
-                        </div>
+                      <li key={c.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45" title={[c.note, c.unitPrice != null ? `${kroner(c.unitPrice)} ${licensmodel(c.licenseModel).enhed}` : null].filter(Boolean).join(" · ") || undefined}>
+                        {c.quantity > 0
+                          ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
+                          : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}
+                        <span className="font-medium whitespace-nowrap truncate min-w-0 flex-1"><span className="tabular">{Math.abs(c.quantity)}</span> × {c.product.name}{c.note && <span className="font-normal text-xs text-muted-foreground"> · {c.note}</span>}</span>
+                        <span className="text-xs text-muted-foreground tabular whitespace-nowrap">{datoKort(c.date)} · {c.seatsBefore} → {c.seatsAfter}{c.createdBy ? ` · ${c.createdBy}` : ""}</span>
+                        <span className={cn("text-xs tabular whitespace-nowrap w-28 text-right", vaerdi != null && vaerdi < 0 ? "text-danger" : "text-foreground")}>
+                          {vaerdi == null ? "–" : `${vaerdi > 0 ? "+" : ""}${kroner(vaerdi)}${perpetual ? " engang" : "/år"}`}
+                        </span>
+                        {mig?.erAdmin && (
+                          <form action={fortrydLicensaendring.bind(null, c.id)}>
+                            <BekraeftSlet hvad="registreringen" detalje="Posten slettes, og licensantallet sættes tilbage." title="Fortryd — sletter posten og sætter licensantallet tilbage" className="p-1 rounded text-muted-foreground hover:text-danger">
+                              <Undo2 className="h-3.5 w-3.5" />
+                            </BekraeftSlet>
+                          </form>
+                        )}
                       </li>
                     );
                   })}
@@ -709,38 +693,22 @@ export default async function KundeSide({
                     const perpetual = c.licenseModel === "perpetual";
                     const vaerdi = c.unitPrice == null ? null : c.quantity * c.unitPrice * (perpetual ? 1 : 12);
                     return (
-                      <li key={c.id} className="px-5 py-2.5 flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium flex items-center gap-1.5">
-                            {c.quantity > 0
-                              ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
-                              : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}
-                            <span className="tabular">{Math.abs(c.quantity)}</span> × {c.product.name}
-                          </div>
-                          <div className="text-xs text-muted-foreground tabular">
-                            {datoKort(c.date)} · {c.seatsBefore} → {c.seatsAfter} licenser
-                            {c.unitPrice != null && ` · ${kroner(c.unitPrice)} ${licensmodel(c.licenseModel).enhed}`}
-                            {c.createdBy && ` · ${c.createdBy}`}
-                          </div>
-                          {c.note && <p className="text-xs text-muted-foreground mt-0.5">{c.note}</p>}
-                        </div>
-                        <div className="flex items-start gap-2 shrink-0">
-                          <div className="flex flex-col items-end">
-                            {vaerdi != null && (
-                              <span className={cn("text-xs tabular", vaerdi < 0 ? "text-danger" : "text-foreground")}>
-                                {vaerdi > 0 ? "+" : ""}{kroner(vaerdi)}{perpetual ? " engang" : "/år"}
-                              </span>
-                            )}
-                            <DageSiden dato={aendringsDato(c).toISOString()} className="text-[11px] text-muted-foreground mt-0.5" />
-                          </div>
-                          {mig?.erAdmin && (
-                            <form action={fortrydLicensaendring.bind(null, c.id)}>
-                              <BekraeftSlet hvad="registreringen" detalje="Posten slettes, og licensantallet sættes tilbage." title="Fortryd — sletter posten og sætter licensantallet tilbage" className="p-1 rounded text-muted-foreground hover:text-danger">
-                                <Undo2 className="h-3.5 w-3.5" />
-                              </BekraeftSlet>
-                            </form>
-                          )}
-                        </div>
+                      <li key={c.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45" title={[c.note, c.unitPrice != null ? `${kroner(c.unitPrice)} ${licensmodel(c.licenseModel).enhed}` : null].filter(Boolean).join(" · ") || undefined}>
+                        {c.quantity > 0
+                          ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
+                          : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}
+                        <span className="font-medium whitespace-nowrap truncate min-w-0 flex-1"><span className="tabular">{Math.abs(c.quantity)}</span> × {c.product.name}{c.note && <span className="font-normal text-xs text-muted-foreground"> · {c.note}</span>}</span>
+                        <span className="text-xs text-muted-foreground tabular whitespace-nowrap">{datoKort(c.date)} · {c.seatsBefore} → {c.seatsAfter}{c.createdBy ? ` · ${c.createdBy}` : ""}</span>
+                        <span className={cn("text-xs tabular whitespace-nowrap w-28 text-right", vaerdi != null && vaerdi < 0 ? "text-danger" : "text-foreground")}>
+                          {vaerdi == null ? "–" : `${vaerdi > 0 ? "+" : ""}${kroner(vaerdi)}${perpetual ? " engang" : "/år"}`}
+                        </span>
+                        {mig?.erAdmin && (
+                          <form action={fortrydLicensaendring.bind(null, c.id)}>
+                            <BekraeftSlet hvad="registreringen" detalje="Posten slettes, og licensantallet sættes tilbage." title="Fortryd — sletter posten og sætter licensantallet tilbage" className="p-1 rounded text-muted-foreground hover:text-danger">
+                              <Undo2 className="h-3.5 w-3.5" />
+                            </BekraeftSlet>
+                          </form>
+                        )}
                       </li>
                     );
                   })}
@@ -770,7 +738,7 @@ export default async function KundeSide({
       )}
 
       {fane === "kontakter" && (
-        <div className="max-w-3xl">
+        <div className="max-w-4xl">
             <Card>
               <CardHeader title="Kontakter" />
               <CardBody className="p-0">
@@ -778,23 +746,21 @@ export default async function KundeSide({
                   <div className="px-5"><EmptyState title="Ingen kontakter" description="Tilføj den du taler med hos kunden." /></div>
                 ) : (
                   <ul className="divide-y divide-border">
-                    {kunde.contacts.map((c) => (
-                      <li key={c.id} className="px-5 py-3 flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium flex items-center gap-2">
-                            {c.firstName} {c.lastName}
-                            {c.isPrimary && <Badge variant="info">Primær</Badge>}
-                          </div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
-                            {[c.title, label(BESLUTNINGSROLLER, c.decisionRole ?? "")].filter((x) => x && x !== "Ikke angivet").join(" · ") || "–"}
-                          </div>
-                          {c.email && <a href={`mailto:${c.email}`} className="text-xs text-primary hover:underline break-all">{c.email}</a>}
-                        </div>
+                    {kunde.contacts.map((c) => {
+                      const rolle = [c.title, label(BESLUTNINGSROLLER, c.decisionRole ?? "")].filter((x) => x && x !== "Ikke angivet").join(" · ");
+                      return (
+                      <li key={c.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45">
+                        <span className="font-medium whitespace-nowrap">{c.firstName} {c.lastName}</span>
+                        {c.isPrimary && <Badge variant="info">Primær</Badge>}
+                        <span className="text-xs text-muted-foreground truncate min-w-0 flex-1">{rolle}</span>
+                        {c.phone && <a href={`tel:${c.phone}`} className="text-xs text-muted-foreground tabular whitespace-nowrap hover:text-primary">{c.phone}</a>}
+                        {c.email && <a href={`mailto:${c.email}`} className="text-xs text-primary hover:underline truncate max-w-[16rem]">{c.email}</a>}
                         {kunderS && <form action={sletKontakt.bind(null, c.id, kunde.id)}>
                           <BekraeftSlet hvad={`kontakten ${c.firstName} ${c.lastName}`.trim()} className="text-muted-foreground hover:text-danger p-1 rounded" />
                         </form>}
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 )}
                 {kunderS && <details className="px-5 py-4 border-t border-border">

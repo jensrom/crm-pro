@@ -8,9 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { db } from "@/lib/db";
-import { dato, tal } from "@/lib/format";
+import { datoKort, dato, tal } from "@/lib/format";
 import { AKTIVITETSTYPER, label } from "@/lib/labels";
 import { opretAktivitet, skiftAktivitet, sletAktivitet } from "@/app/actions/salg";
+
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -72,40 +74,38 @@ export default async function AktiviteterSide() {
           {aabne.length === 0 ? (
             <EmptyState title="Intet udestående" icon={CalendarClock} description="Alt er lukket af." />
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="divide-y divide-border/60">
               {aabne.map((a) => {
                 const forfalden = a.dueDate && a.dueDate < nu;
                 return (
-                  <li key={a.id} className="px-5 py-3 flex items-start gap-4">
+                  <li key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45" title={a.description ?? undefined}>
                     {skriv && (
                     <form action={async () => { "use server"; await skiftAktivitet(a.id, true); }}>
                       <button
                         type="submit"
                         aria-label="Markér som færdig"
-                        className="mt-0.5 h-5 w-5 rounded border border-border grid place-items-center text-transparent hover:text-primary hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="h-5 w-5 rounded border border-border grid place-items-center text-transparent hover:text-primary hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Check className="h-3.5 w-3.5" />
                       </button>
                     </form>
                     )}
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium">{a.subject}</div>
-                      <div className="text-xs text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <Badge variant="muted">{label(AKTIVITETSTYPER, a.type)}</Badge>
-                        {a.company && (
-                          <Link href={`/kunder/${a.company.id}`} className="hover:text-primary">
-                            {a.company.name}
-                          </Link>
-                        )}
-                        {a.dueDate && (
-                          <span className={forfalden ? "text-danger font-medium" : ""}>Forfald {dato(a.dueDate)}</span>
-                        )}
-                      </div>
-                      {a.description && <p className="text-xs text-muted-foreground mt-1 max-w-prose">{a.description}</p>}
-                    </div>
+                    <Badge variant="muted">{label(AKTIVITETSTYPER, a.type)}</Badge>
+                    <span className="font-medium truncate min-w-0 flex-1">
+                      {a.subject}
+                      {a.description && <span className="font-normal text-xs text-muted-foreground"> · {a.description}</span>}
+                    </span>
+                    {a.company && (
+                      <Link href={`/kunder/${a.company.id}`} className="text-xs text-muted-foreground hover:text-primary whitespace-nowrap truncate max-w-[14rem]">
+                        {a.company.name}
+                      </Link>
+                    )}
+                    <span className={cn("text-xs tabular whitespace-nowrap w-20 text-right", forfalden ? "text-danger font-medium" : "text-muted-foreground")}>
+                      {a.dueDate ? datoKort(a.dueDate) : "–"}
+                    </span>
                     {skriv && (
                     <form action={async () => { "use server"; await sletAktivitet(a.id); }}>
-                      <BekraeftSlet hvad={`opgaven "${a.subject}"`} className="text-xs text-muted-foreground hover:text-danger px-2 h-8">Slet</BekraeftSlet>
+                      <BekraeftSlet hvad={`opgaven "${a.subject}"`} className="text-xs text-muted-foreground hover:text-danger px-2 h-7">Slet</BekraeftSlet>
                     </form>
                     )}
                   </li>
@@ -120,10 +120,10 @@ export default async function AktiviteterSide() {
         <Card>
           <CardHeader title={`Afsluttet (${faerdige.length})`} />
           <CardBody className="p-0">
-            <ul className="divide-y divide-border">
+            <ul className="divide-y divide-border/60">
               {faerdige.slice(0, 40).map((a) => (
-                <li key={a.id} className="px-5 py-2.5 flex items-center gap-4 text-sm">
-                  <div className="min-w-0 flex-1">
+                <li key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45">
+                  <div className="min-w-0 flex-1 truncate">
                     <span className="line-through text-muted-foreground">{a.subject}</span>
                     {a.company && <span className="text-xs text-muted-foreground"> · {a.company.name}</span>}
                   </div>
