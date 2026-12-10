@@ -1,62 +1,56 @@
-import { kanSkrive } from "@/lib/roller";
-import { kraevBruger, kraevSkriv, kraevAdmin } from "@/lib/auth";
 import Link from "next/link";
-import { RefreshCw } from "lucide-react";
+import { ArrowRight, RefreshCw } from "lucide-react";
 import { Card, CardBody, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { db } from "@/lib/db";
+import { kraevBruger } from "@/lib/auth";
 import { kroner, tal } from "@/lib/format";
-import { subNr, noegleNr } from "@/lib/dokumenter";
-import { aftaleUdloeb, dagTekst, plusDage } from "@/lib/perioder";
+import { dagTekst } from "@/lib/perioder";
+import { AKTIVE_STATUS, PAAMINDELSE_DAGE, hentKommendeUdloeb, sagsstatus, varighedTekst } from "@/lib/fornyelser";
 import { cn } from "@/lib/utils";
+import { findInternStatus } from "@/lib/intern";
 
 export const dynamic = "force-dynamic";
 
-const VINDUER = [30, 60, 90, 180, 365];
+const VINDUER = [
+  { key: "45", label: "1½ md.", dage: PAAMINDELSE_DAGE },
+  { key: "90", label: "3 mdr.", dage: 90 },
+  { key: "180", label: "6 mdr.", dage: 180 },
+  { key: "365", label: "1 år", dage: 365 },
+  { key: "alle", label: "Alle", dage: null },
+] as const;
 
-/** Aftaler der udløber inden for den valgte horisont — med genvej til fornyelsen. */
-export default async function FornyelserSide({ searchParams }: { searchParams: Promise<{ dage?: string }> }) {
-  const mig = await kraevBruger();
-  const skriv = kanSkrive(mig.ret.salg);
-  const { dage } = await searchParams;
-  const vindue = VINDUER.includes(Number(dage)) ? Number(dage) : 90;
-  const nu = new Date();
-  const graense = plusDage(nu, vindue);
+/**
+ * Kommende udløb: hver SUB-nøgles aktuelle fornyelsessag, sorteret efter dato.
+ * Når en fornyelse accepteres, flytter nøglen ned på sin nye dato.
+ */
+export default async function KommendeUdloeb({ searchParams }: { searchParams: Promise<{ vis?: string }> }) {
+  await kraevBruger();
+  const { vis } = await searchParams;
+  const vindue = VINDUER.find((v) => v.key === vis) ?? VINDUER[VINDUER.length - 1];
+  const alle = await hentKommendeUdloeb();
+  const raekker = vindue.dage == null ? alle : alle.filter((r) => r.dageTil <= vindue.dage);
 
-  const linjer = await db.customerProduct.findMany({
-    where: { isActive: true, company: { isActive: true }, product: { licenseModel: { not: "perpetual" } } },
-    include: { company: { select: { id: true, name: true } }, product: { include: { family: true } }, contract: { select: { subNumber: true } } },
-  });
-
-  const raekker = linjer
-    .map((l) => ({ l, udloeb: aftaleUdloeb(l, nu) }))
-    .filter((r) => r.udloeb <= graense)
-    .sort((a, b) => a.udloeb.getTime() - b.udloeb.getTime());
-
-  const aarsvaerdi = raekker.reduce((s, { l }) => {
-    const pris = l.unitPriceMonth ?? l.product.pricePerUserMonth;
-    return s + (pris == null ? 0 : l.seats * pris * 12);
-  }, 0);
-  const kunder = new Set(raekker.map((r) => r.l.companyId)).size;
+  const paamind = alle.filter((r) => AKTIVE_STATUS.includes(r.status) && r.dageTil <= PAAMINDELSE_DAGE);
+  const vaerdi = paamind.reduce((s, r) => s + (r.aarspris ?? 0), 0);
+  const sendt = paamind.filter((r) => r.status === "sendt").length;
 
   return (
     <div className="max-w-[1200px] flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Aftaler til fornyelse" value={tal(raekker.length)} sub={`inden for ${vindue} dage`} />
-        <StatCard label="Kunder" value={tal(kunder)} sub="med mindst én aftale" />
-        <StatCard label="Årsværdi på spil" value={kroner(aarsvaerdi)} sub="nuværende licenser × pris × 12" highlight />
+        <StatCard label="Udløber inden for 1½ md." value={tal(paamind.length)} sub={`${sendt} med mail sendt`} />
+        <StatCard label="Årsværdi på spil" value={kroner(vaerdi)} sub="de næste 1½ måned" highlight />
+        <StatCard label="Aftaler i alt" value={tal(alle.length)} sub="med et kommende udløb" />
       </div>
 
       <Card>
         <CardHeader
-          title="Fornyelser"
-          description="Udløb er aftalens slutdato — eller beregnet ud fra startdato og aftaleperiode, hvis den ikke er sat."
+          title="Kommende udløb"
+          description="Én linje pr. SUB-nøgle med abonnementer. Pris er årsprisen med den aftalte pris pr. bruger. Åbn sagen for at sende mail og registrere kundens svar."
           action={
             <div className="flex rounded-lg border border-border overflow-hidden text-xs">
               {VINDUER.map((v) => (
-                <Link key={v} href={`/fornyelser?dage=${v}`} className={v === vindue ? "px-2.5 py-1 bg-primary text-primary-foreground" : "px-2.5 py-1 hover:bg-secondary"}>
-                  {v} dage
+                <Link key={v.key} href={`/fornyelser?vis=${v.key}`} className={v.key === vindue.key ? "px-2.5 py-1 bg-primary text-primary-foreground" : "px-2.5 py-1 hover:bg-secondary"}>
+                  {v.label}
                 </Link>
               ))}
             </div>
@@ -70,36 +64,44 @@ export default async function FornyelserSide({ searchParams }: { searchParams: P
               <table className="mobilkort w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b border-border">
-                    <th className="px-5 py-2.5 font-medium">Udløber</th>
-                    <th className="px-3 py-2.5 font-medium">Kunde</th>
-                    <th className="px-3 py-2.5 font-medium">Licens</th>
-                    <th className="px-3 py-2.5 font-medium text-right">Licenser</th>
-                    <th className="px-3 py-2.5 font-medium text-right">Aftale</th>
-                    <th className="px-5 py-2.5 font-medium text-right">Handling</th>
+                    <th className="px-5 py-2.5 font-medium">Kunde</th>
+                    <th className="px-3 py-2.5 font-medium">Produkt</th>
+                    <th className="px-3 py-2.5 font-medium">Udløber</th>
+                    <th className="px-3 py-2.5 font-medium text-right">Pris pr. år</th>
+                    <th className="px-3 py-2.5 font-medium text-right">Varighed</th>
+                    <th className="px-3 py-2.5 font-medium">Status</th>
+                    <th className="px-5 py-2.5" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {raekker.map(({ l, udloeb }) => {
-                    const dageTil = Math.round((udloeb.getTime() - nu.getTime()) / 86_400_000);
+                  {raekker.map((r) => {
+                    const s = sagsstatus(r.status);
+                    const venter = AKTIVE_STATUS.includes(r.status);
                     return (
-                      <tr key={l.id} className="hover:bg-secondary/60">
-                        <td className="px-5 py-2.5 tabular">
-                          <span className={cn(dageTil < 0 ? "text-danger font-medium" : dageTil <= 30 ? "text-warning font-medium" : "")}>{dagTekst(udloeb)}</span>
-                          <div className="text-xs text-muted-foreground">{dageTil < 0 ? `udløbet for ${-dageTil} dage siden` : `om ${dageTil} dage`}</div>
-                        </td>
-                        <td className="px-3 py-2.5"><Link href={`/kunder/${l.company.id}`} className="font-medium hover:text-primary">{l.company.name}</Link></td>
+                      <tr key={r.id} className={cn("hover:bg-secondary/60", venter && r.dageTil <= PAAMINDELSE_DAGE && "bg-warning/[0.04]")}>
+                        <td className="px-5 py-2.5"><Link href={`/kunder/${r.kunde.id}`} className="font-medium hover:text-primary">{r.kunde.name}</Link></td>
                         <td className="px-3 py-2.5">
-                          {l.product.family && !l.product.name.toLowerCase().startsWith(l.product.family.name.toLowerCase()) ? `${l.product.family.name} · ` : ""}{l.product.name}
-                          <Badge variant="muted" className="ml-2">{noegleNr(l)}</Badge>
-                          {!l.endDate && <Badge variant="muted" className="ml-1">beregnet</Badge>}
+                          {r.produkt}
+                          <div className="text-xs text-muted-foreground">{r.sub} · {r.licenser} {r.licenser === 1 ? "licens" : "licenser"}</div>
                         </td>
-                        <td className="px-3 py-2.5 text-right tabular">{l.seats}</td>
-                        <td className="px-3 py-2.5 text-right tabular">{l.termMonths} mdr.</td>
-                        <td className="px-5 py-2">
-                          <div className="flex justify-end gap-1.5">
-                            {skriv && <Link href={`/ordrer/ny?type=tilbud&kunde=${l.companyId}&forny=${l.id}`}><Button size="sm" variant="ghost">Tilbud</Button></Link>}
-                            {skriv && <Link href={`/ordrer/ny?type=ordre&kunde=${l.companyId}&forny=${l.id}`}><Button size="sm" variant="secondary"><RefreshCw className="h-3.5 w-3.5" /> Lav fornyelse</Button></Link>}
-                          </div>
+                        <td className="px-3 py-2.5 tabular">
+                          <span className={cn(venter && r.dageTil < 0 ? "text-danger font-medium" : venter && r.dageTil <= PAAMINDELSE_DAGE ? "text-warning font-medium" : "")}>{dagTekst(r.udloeb)}</span>
+                          <div className="text-xs text-muted-foreground">{r.dageTil < 0 ? `udløbet for ${-r.dageTil} dage siden` : r.dageTil === 0 ? "i dag" : `om ${r.dageTil} dage`}</div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular">{r.aarspris == null ? <span className="text-muted-foreground">mangler pris</span> : kroner(r.aarspris)}</td>
+                        <td className="px-3 py-2.5 text-right tabular">{varighedTekst(r.termMdr)}</td>
+                        <td className="px-3 py-2.5">
+                          <Badge variant={s.variant}>{s.label}</Badge>
+                          {r.hosIntern && (
+                            <Link href={`/ordrer/${r.hosIntern.id}#intern`} className="block mt-1 text-xs text-muted-foreground hover:text-primary whitespace-nowrap">
+                              {r.hosIntern.nr} · {findInternStatus(r.hosIntern.internStatus)?.label}
+                            </Link>
+                          )}
+                        </td>
+                        <td className="px-5 py-2 text-right">
+                          <Link href={`/fornyelser/${r.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+                            Åbn sag <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
                         </td>
                       </tr>
                     );

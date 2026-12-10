@@ -39,6 +39,7 @@ scripts/               Engangs- og vedligeholdelsesscripts (seed, klargøring, a
 | `kunder.ts` | Stamdata, tilstand, Hot, licenslinjer og SUB-nøgler, kontakter |
 | `tilkoeb.ts` | Tilkøb og reduktion af licenser med historik |
 | `ordrer.ts` | Tilbud og ordrebekræftelser, godkendelse, Salesforce-link |
+| `fornyelser.ts` | Fornyelsessager: mail sendt, accept 1/2/3 år, afvist/genåbn, mailskabelon |
 | `salg.ts` | Salgsmuligheder, aktiviteter, pipeline-indstilling |
 | `teknik.ts` | Sager, kommentarer, klippekort, tid og logbog |
 | `notater.ts` | Opgavetavlen |
@@ -56,7 +57,8 @@ scripts/               Engangs- og vedligeholdelsesscripts (seed, klargøring, a
 | `nummerserie.ts` | Fortløbende numre (TIL/ORD/SAG/KK) med sikker håndtering af samtidige oprettelser |
 | `kontrakter.ts` | SUB-nøgler: nummerering, udløb og restperiode |
 | `licenser.ts` | Én licensændring: flytter antal og skriver historik og logbog |
-| `ordre-anvend.ts` | Lægger en ordre over på kundens licenser |
+| `ordre-anvend.ts` | Lægger en ordre over på kundens licenser (fornyelse flytter udløb og aftaleperiode) |
+| `fornyelser.ts` | Fornyelsessager: oprettes og lukkes automatisk, Kommende udløb, mailskabelon, accept → ordre → næste sag |
 | `perioder.ts` | Datoregning for aftaleperioder (ren logik, bruges også i browseren) |
 | `varenummer.ts` | Varenumre genereret af navn og altid unikke |
 | `katalog.ts`, `pricing.ts`, `analysis.ts` | Katalog, priser og nøgletal |
@@ -79,9 +81,10 @@ scripts/               Engangs- og vedligeholdelsesscripts (seed, klargøring, a
 
 ```
 Company ─┬─ Contact
-         ├─ Contract (SUB-nøgle) ── CustomerProduct (licenslinje) ── Product ── ProductFamily
-         │                                │                             └── ProductPrice (prishistorik)
-         │                                └── LicenseChange (tilkøb/reduktion)
+         ├─ Contract (SUB-nøgle) ─┬─ CustomerProduct (licenslinje) ── Product ── ProductFamily
+         │                        └─ RenewalCase (fornyelsessag pr. udløb)
+         │                           │                             └── ProductPrice (prishistorik)
+         │                           └── LicenseChange (tilkøb/reduktion)
          ├─ Order (tilbud/ordre) ── OrderLine
          ├─ Deal (salgsmulighed) ── Activity
          ├─ Ticket (sag) ── TicketComment, TimeLog ── HourBundle (klippekort)
@@ -91,6 +94,19 @@ User ── SenderProfile        Settings (én række, id = "singleton")
 
 Alle fremmednøgler har et indeks. Kunden er roden. Sletter du en kunde, går
 alt med, undtagen tilbud og ordrer, som bliver stående som dokumenter.
+
+## Fornyelser
+
+Hver SUB-nøgle med abonnementer har altid én aktuel `RenewalCase` på sit udløb
+(`kontraktUdloeb`). `sikrFornyelsessager()` kaldes, når Kommende udløb, en sag eller
+dashboardet vises: den opretter manglende sager (unik på nøgle + udløb) og lukker
+åbne sager, hvis udløbet er flyttet uden om dem. Dashboardet viser åbne sager
+45 dage før udløb (`PAAMINDELSE_DAGE`).
+
+Accept for 1, 2 eller 3 år (`accepterFornyelsessag`): sagen låses først (kun ét klik
+vinder), så udstedes ordrebekræftelsen med en fornyelseslinje pr. licens. Ordren
+lægges på kunden, så udløb = ny slutdato og `termMonths` = 12/24/36. PDF'en
+arkiveres, og næste sag opstår på det nye udløb.
 
 ## Typiske opgaver
 

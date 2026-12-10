@@ -16,7 +16,7 @@ const TITLER: Record<string, string> = {
   "/opportunities": "Opportunities",
   "/ordrer": "Ordreliste",
   "/intern": "Klar til intern salg",
-  "/fornyelser": "Fornyelser",
+  "/fornyelser": "Kommende udløb",
   "/tilkoeb": "Tilkøb",
   "/produkter": "Produkter",
   "/aktiviteter": "Aktiviteter",

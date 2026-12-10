@@ -15,6 +15,8 @@ import { ProduktMaerke, findFarve } from "@/lib/produktstil";
 import { ProduktChips } from "@/components/kunder/ProduktChips";
 import { grupperProdukter } from "@/lib/kundeprodukter";
 import { Leveringer } from "@/components/dashboard/Leveringer";
+import { FornyelsesPaamindelser } from "@/components/dashboard/Fornyelser";
+import { AKTIVE_STATUS, PAAMINDELSE_DAGE, hentKommendeUdloeb } from "@/lib/fornyelser";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // Uden adgang til salg ryger man til kundelisten.
   const mig = await kraevBruger();
   if (!kanLaese(mig.ret.salg)) redirect("/kunder");
-  const [{ kunder, indstillinger }, aabneSager, pakker, hotte] = await Promise.all([
+  const [{ kunder, indstillinger }, aabneSager, pakker, hotte, udloeb] = await Promise.all([
     hentKunderMedNoegletal(),
     db.deal.findMany({
       where: { stage: { notIn: ["vundet", "tabt"] } },
@@ -36,7 +38,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       orderBy: { hotSince: "desc" },
       select: { id: true, name: true, hotSince: true, hotSetBy: true },
     }),
+    hentKommendeUdloeb(),
   ]);
+  // Påmindelser: udløber inden for 1½ måned (eller er udløbet) og venter stadig på kunden
+  const fornyelser = udloeb.filter((r) => AKTIVE_STATUS.includes(r.status) && r.dageTil <= PAAMINDELSE_DAGE);
 
   const seats = kunder.reduce((s, k) => s + k.n.seats, 0);
   const aktive = kunder.reduce((s, k) => s + k.n.aktive, 0);
@@ -90,6 +95,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         Budgettet regnes udelukkende på de licenser kunderne har i dag. Antal ansatte og omsætning står på
         hver kunde som baggrundsviden om virksomhedens størrelse og indgår hverken i pris eller scope.
       </p>
+
+      <FornyelsesPaamindelser sager={fornyelser} />
 
       <HotWidget rows={hotte} />
 
