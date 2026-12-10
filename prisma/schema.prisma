@@ -330,6 +330,32 @@ model CustomerProduct {
   notes           String?
   isActive        Boolean   @default(true)
 
+  // --- Licensnøgle og aftaledata (kortet "Licensnøgle & aftale" på produktet) ---
+  /// Kundens nøgler/koder som fri tekst, fx IdusKey, Customer ID og password
+  licenseKeys      String?
+  /// "Navn på abonnent" — hvis abonnementet står i et andet navn end kunden
+  subscriberName   String?
+  contactPerson    String?
+  /// Abonnementsnummer hos leverandøren, fx PUS_DUS_04201005
+  agreementNumber  String?
+  /// Aftaletype, fx PUS
+  agreementType    String?
+  agreementGroup   Int?
+  /// Registreret i Salesforce
+  inSalesforce     Boolean   @default(false)
+  /// Pris på licens-/PUS-beviset, faktureringspris og europris (beløb i alt)
+  certificatePrice Float?
+  invoicePrice     Float?
+  euroPrice        Float?
+  /// Aftaleperiode for perpetual (fx PUS). Abonnementer bruger startDate/endDate.
+  agreementStart   DateTime?
+  agreementEnd     DateTime?
+  /// Leverandøraftalens periode
+  supplierStart    DateTime?
+  supplierEnd      DateTime?
+  /// Bliver ikke forlænget: ingen påmindelse om fornyelse
+  noRenewal        Boolean   @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   /// Initialer på den der gemte sidst. Tom = ukendt (fx indlæst data).

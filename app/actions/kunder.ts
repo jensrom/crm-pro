@@ -158,6 +158,38 @@ export async function gemLicenslinje(kundeId: string, formData: FormData) {
   opfrisk(kundeId);
 }
 
+/** Kortet "Licensnøgle & aftale" på produktet: nøgler, abonnementsnummer, priser og aftaledatoer. */
+export async function gemLicensdata(kundeId: string, linjeId: string, formData: FormData) {
+  const mig = await kraevSkriv("salg");
+  const f = formular(formData);
+  const linje = await db.customerProduct.findFirst({ where: { id: linjeId, companyId: kundeId }, select: { id: true } });
+  if (!linje) return;
+  const kort = (navn: string, max = 200) => f.tekst(navn)?.slice(0, max) ?? null;
+  await db.customerProduct.update({
+    where: { id: linje.id },
+    data: {
+      licenseKeys: kort("licenseKeys", 10_000),
+      subscriberName: kort("subscriberName"),
+      contactPerson: kort("contactPerson"),
+      agreementNumber: kort("agreementNumber", 100),
+      agreementType: kort("agreementType", 40),
+      agreementGroup: f.heltal("agreementGroup"),
+      inSalesforce: f.flueben("inSalesforce"),
+      certificatePrice: f.tal("certificatePrice"),
+      invoicePrice: f.tal("invoicePrice"),
+      euroPrice: f.tal("euroPrice"),
+      ...(f.har("agreementStart") ? { agreementStart: f.dato("agreementStart"), agreementEnd: f.dato("agreementEnd") } : {}),
+      supplierStart: f.dato("supplierStart"),
+      supplierEnd: f.dato("supplierEnd"),
+      noRenewal: f.flueben("noRenewal"),
+    },
+  });
+  opfrisk(kundeId);
+  revalidatePath("/fornyelser", "layout");
+  revalidatePath("/dashboard");
+  redirect(`/kunder/${kundeId}?fane=produkter&linje=${linje.id}`);
+}
+
 export async function sletLicenslinje(id: string) {
   // Kun Administrator og Superadministrator kan slette
   await kraevAdmin();

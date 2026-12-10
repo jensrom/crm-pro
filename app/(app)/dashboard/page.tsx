@@ -41,7 +41,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     hentKommendeUdloeb(),
   ]);
   // Påmindelser: udløber inden for 1½ måned (eller er udløbet) og venter stadig på kunden
-  const fornyelser = udloeb.filter((r) => AKTIVE_STATUS.includes(r.status) && r.dageTil <= PAAMINDELSE_DAGE);
+  const fornyelser = udloeb.filter((r) => AKTIVE_STATUS.includes(r.status) && !r.forlaengesIkke && r.dageTil <= PAAMINDELSE_DAGE);
 
   const seats = kunder.reduce((s, k) => s + k.n.seats, 0);
   const aktive = kunder.reduce((s, k) => s + k.n.aktive, 0);

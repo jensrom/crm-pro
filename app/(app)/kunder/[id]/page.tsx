@@ -26,6 +26,7 @@ import { Logbog } from "@/components/kunder/Logbog";
 import { NotatFane } from "@/components/kunder/NotatFane";
 import { KundestatusKort } from "@/components/kunder/Kundestatus";
 import { Filboks } from "@/components/kunder/Filboks";
+import { Licensdata } from "@/components/kunder/Licensdata";
 import { hentFiler } from "@/app/actions/filer";
 import { cn } from "@/lib/utils";
 import { licensGrupper, licensmodel, listepris } from "@/lib/katalog";
@@ -256,6 +257,10 @@ export default async function KundeSide({
                 );
   };
   const valgtLinje = linje ? kunde.customerProducts.find((l) => l.id === linje) ?? null : null;
+  // Aftaletyper der allerede er brugt, som forslag i feltet
+  const aftaletyper = valgtLinje
+    ? [...new Set(["PUS", ...(await db.customerProduct.findMany({ where: { agreementType: { not: null } }, distinct: ["agreementType"], select: { agreementType: true }, take: 50 })).map((x) => x.agreementType!)])]
+    : [];
   // Linjerne grupperet under deres SUB-nøgle (kontrakt)
   const noegler = [
     ...kunde.contracts.map((k) => {
@@ -497,7 +502,11 @@ export default async function KundeSide({
                           <span className="min-w-0 flex items-center gap-2.5">
                             <ProduktMaerke icon={l.product.icon} color={l.product.color} size="md" />
                             <span className="min-w-0">
-                              <span className="block text-sm font-medium truncate">{l.product.name}</span>
+                              <span className="flex items-center gap-1.5 text-sm font-medium min-w-0">
+                                <span className="truncate">{l.product.name}</span>
+                                {l.licenseKeys && <KeyRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Har licensnøgle" />}
+                                {l.noRenewal && <Badge variant="danger" className="shrink-0">Forlænges ikke</Badge>}
+                              </span>
                               <span className="block text-[11px] text-muted-foreground tabular truncate">
                                 {perpetual ? "Perpetual" : `udløber ${dagTekst(aftaleUdloeb(l))}`}{l.seats > 0 && !perpetual && l.unitPriceMonth != null ? " · aftalt pris" : ""}
                               </span>
@@ -570,6 +579,16 @@ export default async function KundeSide({
 
           {valgtLinje ? (
             <div className="flex flex-col gap-5 lg:sticky lg:top-20">
+              <Licensdata
+                kundeId={kunde.id}
+                l={valgtLinje}
+                aftale={valgtLinje.product.licenseModel === "perpetual" ? null : { fra: valgtLinje.startDate, til: aftaleUdloeb(valgtLinje) }}
+                redigerer={rediger === "licens"}
+                skrive={salgS}
+                kontakter={kunde.contacts.map((c) => `${c.firstName} ${c.lastName}`.trim())}
+                kundenavn={kunde.name}
+                aftaletyper={aftaletyper}
+              />
               <Card>
                 <CardHeader
                   title={<span className="flex items-center gap-2"><ProduktMaerke icon={valgtLinje.product.icon} color={valgtLinje.product.color} size="md" />{valgtLinje.product.name}</span>}

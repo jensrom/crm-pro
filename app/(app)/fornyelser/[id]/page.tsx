@@ -105,6 +105,14 @@ export default async function Fornyelsessag({
       {fejl && (
         <Card className="border-danger/40 bg-danger/[0.06]"><CardBody className="text-sm">{fejl.slice(0, 200)}</CardBody></Card>
       )}
+      {data.forlaengesIkke && aktiv && (
+        <Card className="border-danger/40 bg-danger/[0.06]">
+          <CardBody className="text-sm flex gap-2">
+            <TriangleAlert className="h-4 w-4 shrink-0 text-danger mt-0.5" />
+            Licenserne er markeret &quot;Bliver ikke forlænget&quot; på kunden, så aftalen giver ingen påmindelse. Sagen kan stadig bruges, hvis kunden ombestemmer sig.
+          </CardBody>
+        </Card>
+      )}
       {data.skaeveUdloeb && aktiv && (
         <Card className="border-warning/40 bg-warning/[0.06]">
           <CardBody className="text-sm flex gap-2">

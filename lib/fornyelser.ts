@@ -155,6 +155,8 @@ export async function hentKommendeUdloeb(nu = new Date()) {
       mailSendt: s.mailSentAt,
       /** Sidste fornyelses ordre, hvis den stadig er hos intern salg */
       hosIntern: sidste && sidste.internStatus && sidste.internStatus !== "afsluttet" ? sidste : null,
+      /** Alle licenser på nøglen er markeret "Bliver ikke forlænget": ingen påmindelse */
+      forlaengesIkke: linjer.length > 0 && linjer.every((l) => l.noRenewal),
     };
   });
 }
@@ -200,6 +202,7 @@ export async function hentFornyelsessag(id: string, nu = new Date()) {
     produkt: produktTekst(linjer),
     aarspris: aarspris(linjer),
     termMdr: kontraktTerm(linjer.map((l) => ({ ...l, isActive: true }))),
+    forlaengesIkke: linjer.length > 0 && linjer.every((l) => l.noRenewal),
     skaeveUdloeb: forskelligeUdloeb(linjer.map((l) => ({ ...l, isActive: true })), nu),
     ordre,
     naeste,
