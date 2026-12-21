@@ -1,3 +1,4 @@
+import { formaterTelefon } from "@/lib/telefon";
 import "server-only";
 import { db } from "@/lib/db";
 import { aftalePeriode } from "@/lib/perioder";
@@ -92,7 +93,7 @@ export async function hentAfsender(profilId?: string | null): Promise<Afsender> 
     postby: p?.zipCity ?? s?.docZipCity ?? null,
     land: p?.country ?? s?.docCountry ?? null,
     mail: p?.email ?? s?.docEmail ?? null,
-    telefon: p?.phone ?? s?.docPhone ?? null,
+    telefon: formaterTelefon(p?.phone ?? s?.docPhone),
     web: p?.website ?? s?.docWebsite ?? null,
     bank: p?.bankInfo ?? s?.docBankInfo ?? null,
     betaling: s?.docPaymentTerms ?? null,

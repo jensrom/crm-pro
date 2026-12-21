@@ -47,7 +47,7 @@ export function KontaktSoeg({ kontakter, start }: { kontakter: SoegKontakt[]; st
     () =>
       kontakter.map((c) => ({
         c,
-        person: norm([c.navn, c.email, c.telefon, c.titel].filter(Boolean).join(" ")),
+        person: norm([c.navn, c.email, c.telefon, c.telefon?.replace(/\D/g, ""), c.titel].filter(Boolean).join(" ")),
         kunde: norm([c.kunde?.navn, c.kunde?.afdeling, c.kunde?.nummer, c.kunde?.by].filter(Boolean).join(" ")),
       })),
     [kontakter]
@@ -128,7 +128,7 @@ export function KontaktSoeg({ kontakter, start }: { kontakter: SoegKontakt[]; st
                         </a>
                       )}
                       {c.telefon && (
-                        <a href={`tel:${c.telefon}`} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+                        <a href={`tel:${c.telefon.replace(/[^\d+]/g, "")}`} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
                           <Phone className="h-3 w-3 shrink-0" />
                           {c.telefon}
                         </a>

@@ -1,3 +1,4 @@
+import { formaterTelefon } from "@/lib/telefon";
 import { db } from "@/lib/db";
 import { BESLUTNINGSROLLER, label } from "@/lib/labels";
 import { kundeNr } from "@/lib/kundenr";
@@ -20,7 +21,7 @@ export default async function KontakterSide({ searchParams }: { searchParams: Pr
     titel: c.title,
     rolle: c.decisionRole ? label(BESLUTNINGSROLLER, c.decisionRole) : null,
     email: c.email,
-    telefon: c.phone,
+    telefon: formaterTelefon(c.phone),
     primaer: c.isPrimary,
     kunde: c.company
       ? { id: c.company.id, navn: c.company.name, afdeling: c.company.department, nummer: kundeNr(c.company.customerNumber), by: c.company.city }

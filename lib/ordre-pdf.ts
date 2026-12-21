@@ -1,3 +1,4 @@
+import { formaterTelefon } from "@/lib/telefon";
 import "server-only";
 import { db } from "@/lib/db";
 import { dokNavn, dokNr, dokumentFilnavn, haendelser, hentAfsender } from "@/lib/dokumenter";
@@ -46,8 +47,8 @@ export async function ordrePdf(orderId: string) {
     saelger: {
       navn: saelger?.name ?? o.createdBy ?? null,
       mail: saelger?.email ?? null,
-      telefon: saelger?.phone ?? null,
-      mobil: saelger?.mobile ?? null,
+      telefon: formaterTelefon(saelger?.phone),
+      mobil: formaterTelefon(saelger?.mobile),
     },
     nummer: dokNr(o),
     tilbudsnummer: kilde ? dokNr(kilde) : null,

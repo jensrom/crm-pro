@@ -1,5 +1,6 @@
 "use server";
 
+import { formaterTelefon } from "@/lib/telefon";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { hashPin, kraevSuperAdmin, ryddSession, saetSession, tjekPin } from "@/lib/auth";
@@ -105,8 +106,8 @@ export async function opretBruger(formData: FormData) {
       initials: initialer,
       name: navn,
       email: tekst(formData.get("email")),
-      phone: tekst(formData.get("phone")),
-      mobile: tekst(formData.get("mobile")),
+      phone: formaterTelefon(tekst(formData.get("phone"))),
+      mobile: formaterTelefon(tekst(formData.get("mobile"))),
       title: tekst(formData.get("title")),
       senderProfileId: tekst(formData.get("senderProfileId")),
       role: tolkRolle(formData.get("role")),
@@ -135,8 +136,8 @@ export async function gemBruger(id: string, formData: FormData) {
     data: {
       name: navn ?? "Uden navn",
       email: tekst(formData.get("email")),
-      phone: tekst(formData.get("phone")),
-      mobile: tekst(formData.get("mobile")),
+      phone: formaterTelefon(tekst(formData.get("phone"))),
+      mobile: formaterTelefon(tekst(formData.get("mobile"))),
       title: tekst(formData.get("title")),
       senderProfileId: tekst(formData.get("senderProfileId")),
       role: nyRolle,
