@@ -20,9 +20,11 @@ const FEJL: Record<string, string> = {
  * egen fakturering — så navn og adresse tjekkes ikke for dubletter. Hver
  * kunde får sit eget kundenummer. ?som=<id> kopierer stamdata fra en kunde.
  */
-export default async function NyKunde({ searchParams }: { searchParams: Promise<{ fejl?: string; som?: string }> }) {
+export default async function NyKunde({ searchParams }: { searchParams: Promise<{ fejl?: string; som?: string; retur?: string }> }) {
   await kraevSkriv("kunder");
-  const { fejl, som } = await searchParams;
+  const { fejl, som, retur: raaRetur } = await searchParams;
+  // Kun interne stier — fx /leads, når kunden oprettes midt i et nyt lead
+  const retur = raaRetur && /^\/[a-z0-9/_-]*$/i.test(raaRetur) && !raaRetur.startsWith("//") ? raaRetur : null;
   const [kilde, naeste] = await Promise.all([
     som ? db.company.findUnique({ where: { id: som } }) : null,
     naesteKundenummer(),
@@ -38,8 +40,8 @@ export default async function NyKunde({ searchParams }: { searchParams: Promise<
   return (
     <div className="flex flex-col gap-5 max-w-3xl">
       <div>
-        <Link href={kilde ? `/kunder/${kilde.id}` : "/kunder"} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-3.5 w-3.5" /> {kilde ? kundeNavn(kilde) : "Alle kunder"}
+        <Link href={retur ?? (kilde ? `/kunder/${kilde.id}` : "/kunder")} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-3.5 w-3.5" /> {retur === "/leads" ? "Tilbage til nyt lead" : kilde ? kundeNavn(kilde) : "Alle kunder"}
         </Link>
         <h1 className="mt-1.5 text-xl font-semibold">{kilde ? "Ny afdeling" : "Ny kunde"}</h1>
         <p className="text-xs text-muted-foreground mt-1">Får kundenummer {kundeNr(naeste)}.</p>
@@ -68,6 +70,7 @@ export default async function NyKunde({ searchParams }: { searchParams: Promise<
       )}
 
       <form action={opretKunde} className="flex flex-col gap-5">
+        {retur && <input type="hidden" name="retur" value={retur} />}
         <Card>
           <CardHeader title="Stamdata" description="Samme firmanavn og adresse må gerne findes i forvejen, fx en anden afdeling med egen fakturering." />
           <CardBody className="grid sm:grid-cols-2 gap-4">
@@ -98,7 +101,7 @@ export default async function NyKunde({ searchParams }: { searchParams: Promise<
           </CardBody>
         </Card>
         <div className="flex justify-end gap-2">
-          <Link href={kilde ? `/kunder/${kilde.id}` : "/kunder"}><Button type="button" variant="secondary">Fortryd</Button></Link>
+          <Link href={retur ?? (kilde ? `/kunder/${kilde.id}` : "/kunder")}><Button type="button" variant="secondary">Fortryd</Button></Link>
           <Button type="submit">Opret kunde</Button>
         </div>
       </form>

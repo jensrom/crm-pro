@@ -37,11 +37,18 @@ function webadresse(s: string | null) {
  * må gerne findes i forvejen — fx en anden afdeling med egen fakturering —
  * så navnet tjekkes ikke for dubletter. Kun Idus konto-id er unikt.
  */
+/** Kun interne stier må bruges som "retur" — aldrig en anden adresse. */
+function sikkerRetur(s: string | null) {
+  return s && /^\/[a-z0-9/_-]*$/i.test(s) && !s.startsWith("//") ? s : null;
+}
+
 export async function opretKunde(formData: FormData) {
   const mig = await kraevSkriv("kunder");
   const f = formular(formData);
+  const retur = sikkerRetur(f.tekst("retur"));
+  const medRetur = retur ? `&retur=${encodeURIComponent(retur)}` : "";
   const name = f.tekst("name");
-  if (!name) redirect("/kunder/ny?fejl=navn");
+  if (!name) redirect(`/kunder/ny?fejl=navn${medRetur}`);
   let id: string;
   try {
     const k = await medLoebenummer(naesteKundenummer, (customerNumber) =>
@@ -67,11 +74,13 @@ export async function opretKunde(formData: FormData) {
     );
     id = k.id;
   } catch (e) {
-    if (erDublet(e)) redirect("/kunder/ny?fejl=konto");
+    if (erDublet(e)) redirect(`/kunder/ny?fejl=konto${medRetur}`);
     throw e;
   }
   await db.logEntry.create({ data: { companyId: id, kind: "note", content: "Kunden er oprettet", author: mig.initials } });
   opfrisk(id);
+  // Kom man fra fx Nyt lead, går man tilbage dertil med den nye kunde valgt
+  if (retur) redirect(`${retur}?kunde=${id}#nyt-lead`);
   redirect(`/kunder/${id}`);
 }
 
