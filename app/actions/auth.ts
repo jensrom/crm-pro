@@ -1,11 +1,13 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { hashPin, kraevSuperAdmin, ryddSession, saetSession, tjekPin } from "@/lib/auth";
 import { tolkRolle } from "@/lib/roller";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { tekst } from "@/lib/formular";
+import { TEMA_KIKS, gyldigtTema } from "@/lib/tema";
 
 
 const PIN_MOENSTER = /^\d{4,8}$/;
@@ -50,6 +52,8 @@ export async function logInd(formData: FormData) {
 
   await db.user.update({ where: { id: bruger.id }, data: { lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null } });
   await saetSession(bruger.id, bruger.initials);
+  // Brugerens udseende følger med til den enhed der logges ind på
+  (await cookies()).set(TEMA_KIKS, gyldigtTema(bruger.uiTheme), { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
   redirect("/dashboard");
 }
 

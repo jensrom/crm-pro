@@ -64,9 +64,9 @@ export function UdseendeForm({
     <form action={gemUdseende} className="flex flex-wrap gap-5 items-start">
       <div className="glas relative rounded-xl flex-[999_1_560px] min-w-0">
         <div className="px-5 pt-5 pb-4 border-b border-[color:var(--linje)]">
-          <h2 className="text-base font-semibold">Baggrund</h2>
+          <h2 className="text-base font-semibold">Baggrund i de nordiske temaer</h2>
           <p className="text-sm text-muted-foreground mt-1 max-w-prose">
-            En meget svag baggrund under hele appen. Den ligger bag glasset og giver dybde — tekst, tal og knapper påvirkes aldrig.
+            Gælder alle brugere, der har valgt Nordisk lys eller mørk. En meget svag baggrund under hele appen. Den ligger bag glasset og giver dybde — tekst, tal og knapper påvirkes aldrig.
           </p>
         </div>
 

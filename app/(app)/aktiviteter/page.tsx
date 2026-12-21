@@ -42,7 +42,7 @@ export default async function AktiviteterSide() {
       </div>
 
       {skriv && (
-      <Card>
+      <Card id="ny-aktivitet" className="scroll-mt-6">
         <CardHeader title="Ny aktivitet" />
         <CardBody>
           <form action={opretAktivitet} className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">

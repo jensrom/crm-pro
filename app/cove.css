@@ -1,0 +1,418 @@
+/* ==================================================================
+   COVE — mørkt, varmt glas der svæver over en sløret stue.
+   Aktivt når <html> har klassen "cove" (lib/tema.ts). Det nordiske
+   design i globals.css er urørt; her overskrives kun token og flader.
+   ================================================================== */
+
+/* ---------- Farver og mål ---------- */
+.dark.cove {
+  --background: 25 12% 14%;          /* #26211E */
+  --foreground: 30 33% 94%;          /* #F5F1EC */
+  --card: 25 12% 27%;
+  --card-foreground: 30 33% 94%;
+  --popover: 22 13% 13%;
+  --popover-foreground: 30 33% 94%;
+  --primary: 221 100% 70%;           /* lys blå til tekst; knapper bruger #2E6BFF */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 25 10% 30%;
+  --secondary-foreground: 30 33% 94%;
+  --muted: 28 10% 34%;
+  --muted-foreground: 29 16% 68%;    /* #B9AEA3 */
+  --accent: 221 100% 66%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 358 75% 59%;        /* #E5484D */
+  --destructive-foreground: 0 0% 100%;
+  --border: 26 12% 36%;
+  --input: 26 12% 38%;
+  --ring: 221 100% 66%;
+
+  --success-rgb: 63 185 104;         /* #3FB968 */
+  --warning-rgb: 232 161 58;         /* #E8A13A */
+  --danger-rgb: 229 72 77;           /* #E5484D */
+  --info-rgb: 91 146 255;
+
+  --radius: 12px;
+  --radius-flade: 18px;
+
+  --sidebar-bg: 25 12% 20%;
+  --sidebar-fg: 29 16% 72%;
+  --sidebar-fg-strong: 30 33% 96%;
+  --sidebar-active-bg: 30 10% 40%;
+  --sidebar-active-fg: 30 33% 96%;
+  --sidebar-hover-bg: 25 10% 30%;
+  --sidebar-border: 26 12% 30%;
+
+  --glas-top: rgba(255, 255, 255, .07);
+  --glas-bund: rgba(255, 255, 255, .04);
+  --glas-solid: rgba(58, 51, 46, .96);
+  --glans: rgba(255, 255, 255, 0);
+  --rim: rgba(255, 255, 255, .10);
+  --rim-svag: rgba(255, 255, 255, .03);
+  --kant: rgba(255, 255, 255, .12);
+  --skygge: rgba(20, 12, 6, .35);
+  --skygge-tung: rgba(20, 12, 6, .55);
+  --linje: rgba(255, 255, 255, .08);
+  --felt: rgba(0, 0, 0, .22);
+  --felt-kant: rgba(255, 255, 255, .12);
+  --placeholder: #8D8276;
+  --spor: rgba(0, 0, 0, .22);
+  --pille-top: rgba(255, 255, 255, .16);
+  --pille-bund: rgba(255, 255, 255, .12);
+  --knap2-top: rgba(255, 255, 255, .11);
+  --knap2-bund: rgba(255, 255, 255, .09);
+  --hover: rgba(255, 255, 255, .06);
+  --bund-lys: transparent;
+
+  --cove-tekst: #F5F1EC;
+  --cove-tekst-2: #B9AEA3;
+  --cove-tekst-3: #8D8276;
+  --cove-blaa: #3B7BFF;
+  color-scheme: dark;
+}
+
+.cove body {
+  background: #B8A88F;
+  background-image: none;
+  font-feature-settings: "cv11", "ss01", "rlig" 1, "calt" 1;
+}
+.cove ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); }
+.cove ::selection { background: rgba(59, 123, 255, .45); color: #fff; }
+.cove select option { background: #2F2925; color: #F5F1EC; }
+
+/* ---------- Scenen: en sløret, varm stue ---------- */
+.cove-stue {
+  position: fixed; inset: -8%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(9% 11% at 74% 17%, rgba(255, 226, 170, .95) 0%, rgba(255, 226, 170, 0) 70%),
+    radial-gradient(55% 42% at 50% 6%, #DED0B5 0%, rgba(216, 201, 174, 0) 72%),
+    radial-gradient(26% 46% at 8% 62%, #4A5D3A 0%, rgba(74, 93, 58, 0) 70%),
+    radial-gradient(18% 30% at 18% 40%, #5C7046 0%, rgba(92, 112, 70, 0) 70%),
+    radial-gradient(20% 34% at 92% 46%, #53663E 0%, rgba(83, 102, 62, 0) 70%),
+    radial-gradient(48% 24% at 52% 88%, #8A8378 0%, rgba(138, 131, 120, 0) 72%),
+    radial-gradient(26% 18% at 26% 96%, #3A3028 0%, rgba(58, 48, 40, 0) 70%),
+    radial-gradient(22% 16% at 80% 94%, #43372E 0%, rgba(67, 55, 46, 0) 70%),
+    linear-gradient(180deg, #CDBDA0 0%, #B8A88F 52%, #9E8E76 100%);
+  filter: blur(28px) saturate(108%);
+}
+/* Bokeh: bløde lysprikker */
+.cove-stue::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(2.2% 3.4% at 64% 22%, rgba(255, 240, 210, .55) 0%, transparent 70%),
+    radial-gradient(1.6% 2.6% at 70% 30%, rgba(255, 240, 210, .45) 0%, transparent 70%),
+    radial-gradient(2.8% 4.2% at 30% 16%, rgba(255, 248, 230, .40) 0%, transparent 70%),
+    radial-gradient(1.4% 2.2% at 86% 62%, rgba(255, 235, 200, .35) 0%, transparent 70%),
+    radial-gradient(3% 4.4% at 12% 30%, rgba(230, 245, 210, .25) 0%, transparent 70%);
+}
+
+/* ---------- Skallen på store skærme ---------- */
+@media (min-width: 1024px) {
+  .cove-scene { position: fixed; inset: 0; overflow: hidden; color: var(--cove-tekst); }
+  .cove-gruppe {
+    position: absolute; z-index: 1; left: 6vw; right: 6vw; top: 0; bottom: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 1.3vh; padding-top: 2.2vh;
+    transition: transform .35s cubic-bezier(.22, 1, .36, 1), opacity .35s, scale .35s;
+  }
+  .cove-scene[data-minimeret="ja"] .cove-gruppe { opacity: 0; scale: .94; pointer-events: none; }
+
+  /* Toolbar-pillen */
+  .cove-toolbar {
+    position: relative; z-index: 30;
+    width: min(720px, 100%); height: 48px; flex-shrink: 0;
+    display: flex; align-items: center; gap: 2px; padding: 0 6px;
+    border-radius: 999px; background: rgba(38, 33, 30, .86);
+    border: 1px solid rgba(255, 255, 255, .10);
+    box-shadow: 0 18px 40px -16px rgba(20, 12, 6, .6);
+    -webkit-backdrop-filter: blur(30px) saturate(140%); backdrop-filter: blur(30px) saturate(140%);
+    color: var(--cove-tekst);
+  }
+  .cove-adresse {
+    flex: 1; min-width: 0; height: 34px; margin: 0 6px; padding: 0 14px;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    border-radius: 999px; background: rgba(255, 255, 255, .08);
+    font-size: 14px; color: var(--cove-tekst-2); transition: background .15s;
+  }
+  .cove-adresse:hover { background: rgba(255, 255, 255, .12); color: var(--cove-tekst); }
+
+  /* Vinduet: tre paneler, sidepanelerne drejer let ind mod brugeren */
+  .cove-vindue {
+    --sb: 260px; --hc: 380px; --bue: 7deg;
+    width: 100%; height: 84vh; flex-shrink: 0;
+    display: grid; grid-template-columns: var(--sb) minmax(0, 1fr) var(--hc); gap: 12px;
+    perspective: 2400px; perspective-origin: 50% 50%;
+    transition: grid-template-columns .35s cubic-bezier(.22, 1, .36, 1);
+  }
+  [data-bue="flad"] .cove-vindue { --bue: 0deg; }
+  [data-bue="dyb"] .cove-vindue { --bue: 14deg; }
+  [data-sidebjaelke="ikoner"] .cove-vindue { --sb: 84px; }
+
+  .cove-panel {
+    position: relative; min-height: 0; overflow: hidden;
+    border-radius: 32px;
+    background: linear-gradient(180deg, rgba(76, 66, 58, .74) 0%, rgba(58, 51, 46, .82) 100%);
+    border: 1px solid rgba(255, 255, 255, .13);
+    box-shadow: 0 50px 120px -30px rgba(25, 14, 6, .65), 0 10px 30px -12px rgba(25, 14, 6, .4), inset 0 1px 0 rgba(255, 255, 255, .07);
+    -webkit-backdrop-filter: blur(44px) saturate(130%); backdrop-filter: blur(44px) saturate(130%);
+    transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .3s;
+  }
+  .cove-sidebjaelke { transform: rotateY(var(--bue)); transform-origin: right center; display: flex; flex-direction: column; padding: 16px 12px; overflow-y: auto; }
+  .cove-midte { background: linear-gradient(180deg, rgba(82, 72, 64, .76) 0%, rgba(68, 60, 54, .82) 100%); }
+  .cove-hoejre {
+    transform: rotateY(calc(-1 * var(--bue))); transform-origin: left center;
+    background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0;
+    display: flex; flex-direction: column; gap: 14px; overflow-y: auto; overflow-x: visible;
+  }
+  .cove-hoejre .cove-kort {
+    border-radius: 28px; padding: 20px;
+    background: linear-gradient(180deg, rgba(76, 66, 58, .76) 0%, rgba(58, 51, 46, .84) 100%);
+    border: 1px solid rgba(255, 255, 255, .13);
+    box-shadow: 0 40px 90px -30px rgba(25, 14, 6, .6);
+    -webkit-backdrop-filter: blur(44px) saturate(130%); backdrop-filter: blur(44px) saturate(130%);
+  }
+  .cove-midte-rul { height: 100%; overflow-y: auto; padding: 30px 30px 72px; scroll-behavior: smooth; }
+  .cove-kort-under { display: none; }
+
+  /* Hjørneknapper: fokus og minimér */
+  .cove-hjoerne {
+    position: absolute; right: 14px; bottom: 14px; z-index: 5;
+    display: flex; gap: 4px; padding: 4px; border-radius: 999px;
+    background: rgba(38, 33, 30, .7); border: 1px solid rgba(255, 255, 255, .08);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  }
+
+  /* Trækhåndtag */
+  .cove-haandtag { width: 120px; height: 6px; flex-shrink: 0; border-radius: 999px; background: rgba(255, 255, 255, .45); cursor: grab; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); touch-action: none; }
+  .cove-haandtag:active { cursor: grabbing; background: rgba(255, 255, 255, .7); }
+
+  /* Smallere skærme: højre kolonne flytter ind under indholdet */
+  @media (max-width: 1599px) {
+    .cove-vindue { --sb: 236px; grid-template-columns: var(--sb) minmax(0, 1fr); }
+    .cove-hoejre { display: none; }
+    .cove-kort-under { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+  }
+
+  /* Fokus: kun midterpanelet; kortene lægges ind under indholdet */
+  [data-fokus="ja"] .cove-vindue { grid-template-columns: minmax(0, 1fr); }
+  [data-fokus="ja"] .cove-sidebjaelke, [data-fokus="ja"] .cove-hoejre { display: none; }
+  [data-fokus="ja"] .cove-kort-under { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+}
+
+/* ---------- Telefon og tablet: almindeligt flow ---------- */
+@media (max-width: 1023px) {
+  .cove-scene { position: relative; min-height: 100vh; color: var(--cove-tekst); }
+  .cove-toolbar, .cove-sidebjaelke, .cove-hoejre, .cove-hjoerne, .cove-haandtag { display: none !important; }
+  .cove-gruppe { position: relative; z-index: 1; transform: none !important; }
+  .cove-vindue { display: block; }
+  .cove-midte { background: none; }
+  .cove-midte-rul { padding: 16px 16px calc(110px + env(safe-area-inset-bottom)); }
+  .cove-kort-under { display: grid; gap: 14px; margin-top: 22px; }
+  /* Ingen sløret stue på telefonen: varm, mørk flade, så tekst og tal står skarpt */
+  .cove-stue { display: none; }
+  .cove body { background: linear-gradient(180deg, #3E3631 0%, #2E2824 100%) fixed; }
+}
+
+/* ---------- Sidebjælken ---------- */
+.cove-firma { display: flex; align-items: center; gap: 11px; padding: 6px 8px 14px; border-radius: 16px; }
+.cove-nav { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.cove-nav-raekke {
+  display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px;
+  border-radius: 12px; font-size: 15px; color: rgba(245, 241, 236, .78);
+  transition: background .15s, color .15s;
+}
+.cove-nav-raekke:hover { background: rgba(255, 255, 255, .06); color: var(--cove-tekst); }
+.cove-nav-raekke.on { background: rgba(255, 255, 255, .15); color: #fff; font-weight: 600; }
+.cove-badge {
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  display: inline-grid; place-items: center; font-size: 12px; font-weight: 700;
+  background: #E5484D; color: #fff; font-variant-numeric: tabular-nums;
+}
+.cove-aftale { display: block; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .06); transition: background .15s; }
+.cove-aftale:hover { background: rgba(0, 0, 0, .3); }
+[data-sidebjaelke="ikoner"] .cove-skjul-ikon { display: none !important; }
+[data-sidebjaelke="ikoner"] .cove-nav-raekke, [data-sidebjaelke="ikoner"] .cove-firma { justify-content: center; padding: 0; position: relative; }
+[data-sidebjaelke="ikoner"] .cove-firma { padding-bottom: 12px; }
+[data-sidebjaelke="ikoner"] .cove-badge { position: absolute; top: 4px; right: 6px; min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px; }
+
+/* ---------- Små byggeklodser ---------- */
+.cove-avatar { display: inline-grid; place-items: center; border-radius: 999px; color: #fff; font-weight: 700; letter-spacing: .02em; }
+.cove-tb-knap {
+  height: 36px; min-width: 36px; padding: 0 8px; display: inline-grid; place-items: center;
+  border-radius: 999px; color: rgba(245, 241, 236, .85); transition: background .15s, color .15s;
+}
+.cove-tb-knap:hover, .cove-tb-knap.aktiv { background: rgba(255, 255, 255, .10); color: #fff; }
+.cove-tb-pille { background: rgba(255, 255, 255, .12); margin-right: 4px; }
+.cove-ikonknap { display: inline-grid; place-items: center; border-radius: 999px; color: var(--cove-tekst-2); transition: background .15s, color .15s; }
+.cove-ikonknap:hover { background: rgba(255, 255, 255, .10); color: var(--cove-tekst); }
+.cove-ikonfelt { display: inline-grid; place-items: center; border-radius: 12px; background: rgba(255, 255, 255, .08); color: var(--cove-tekst); }
+.cove-kort-titel { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.cove-pille-lille { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .10); color: var(--cove-tekst-2); white-space: nowrap; }
+.cove-pille-knap { font-size: 12px; padding: 3px 11px; border-radius: 999px; background: rgba(255, 255, 255, .10); color: var(--cove-tekst); font-weight: 500; white-space: nowrap; transition: background .15s; }
+.cove-pille-knap:hover { background: rgba(255, 255, 255, .18); }
+.cove-knap-primaer {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 18px;
+  border-radius: 999px; background: #2E6BFF; color: #fff; font-weight: 600; font-size: 15px; transition: background .15s, transform .12s;
+}
+.cove-knap-primaer:hover { background: #3B7BFF; }
+.cove-knap-primaer:active { transform: translateY(1px); }
+.cove-kbd { font: 600 11px/1 Inter, system-ui, sans-serif; padding: 4px 7px; border-radius: 7px; background: rgba(255, 255, 255, .10); color: var(--cove-tekst-2); }
+.cove-kort-under .cove-kort {
+  border-radius: 22px; padding: 20px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .11);
+}
+
+/* Popovers, dialoger, søgning og toasts */
+.cove-popover {
+  position: absolute; top: calc(100% + 10px); z-index: 50; padding: 14px;
+  border-radius: 20px; background: rgba(38, 33, 30, .97); border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6); color: var(--cove-tekst);
+  animation: cove-pop .18s cubic-bezier(.22, 1, .36, 1);
+}
+.cove-valgraekke { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 12px; border-radius: 12px; text-align: left; border: 1px solid transparent; transition: background .15s; }
+.cove-valgraekke:hover { background: rgba(255, 255, 255, .06); }
+.cove-valgraekke.on { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .7); }
+.cove-segment { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, .3); }
+.cove-segment button { padding: 5px 12px; border-radius: 999px; font-size: 13px; color: var(--cove-tekst-2); transition: background .15s, color .15s; }
+.cove-segment button.on { background: rgba(255, 255, 255, .18); color: #fff; font-weight: 600; }
+.cove-sideflise { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 14px; color: var(--cove-tekst-2); transition: background .15s, color .15s; }
+.cove-sideflise:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.cove-dialog-bag {
+  position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(20, 14, 10, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: cove-fade .2s ease-out;
+}
+.cove-dialog, .cove-soeg {
+  width: min(520px, 100%); border-radius: 24px; background: rgba(38, 33, 30, .97); border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .7); color: var(--cove-tekst);
+  animation: cove-pop .22s cubic-bezier(.22, 1, .36, 1);
+}
+.cove-dialog { padding: 26px; }
+.cove-soeg { width: min(640px, 100%); overflow: hidden; }
+.cove-toast {
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px;
+  background: rgba(30, 26, 23, .96); color: #F5F1EC; font-size: 14px; border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .6); animation: cove-pop .25s cubic-bezier(.22, 1, .36, 1);
+}
+.cove-minipille {
+  position: fixed; left: 50%; bottom: 28px; z-index: 60; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 8px; border-radius: 999px;
+  background: rgba(30, 26, 23, .92); color: #F5F1EC; font-size: 14px; border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 20px 50px -16px rgba(0, 0, 0, .6); animation: cove-pop .3s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ==================================================================
+   Eksisterende komponenter i Cove-udgave
+   ================================================================== */
+
+/* Kort og flader: indre kort lidt lysere end panelet, tynd lys kant, ingen glans */
+.cove .glas {
+  background: rgba(255, 255, 255, .05) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .11) !important;
+  border-radius: 20px !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.cove .glas::before, .cove .glas::after { display: none; }
+.cove .glas.toning-blaa { background: rgba(59, 123, 255, .14) !important; box-shadow: 0 0 0 1px rgba(91, 146, 255, .36) !important; }
+.cove .glas.toning-groen { background: rgba(63, 185, 104, .13) !important; box-shadow: 0 0 0 1px rgba(63, 185, 104, .34) !important; }
+.cove .glas.toning-orange { background: rgba(232, 161, 58, .13) !important; box-shadow: 0 0 0 1px rgba(232, 161, 58, .34) !important; }
+.cove .bg-card:not(input):not(select):not(textarea):not(.glas) {
+  background: rgba(255, 255, 255, .05);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .10);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.cove tr.bg-card { background: transparent !important; box-shadow: none !important; }
+.cove .vip:hover { transform: translateY(-2px); }
+
+/* Overskrifter og nøgletal */
+.cove .kort-titel { font-size: 17px; letter-spacing: -.01em; }
+.cove .stat-label { color: var(--cove-tekst-2); text-transform: none; letter-spacing: 0; font-size: 13px; }
+.cove .stat-vaerdi { font-family: Inter, system-ui, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.cove .font-serif { font-family: Inter, system-ui, sans-serif; letter-spacing: -.01em; }
+
+/* Sidetitel øverst i midterpanelet */
+.cove-sidetitel { font-size: 30px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; margin: 0 0 18px; }
+@media (max-width: 1023px) { .cove-sidetitel { display: none; } }
+.cove .stat-vaerdi { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+/* Knapper: pilleformede. Primær klar blå, sekundær mørkegrå. */
+.cove .knap-glossy {
+  white-space: nowrap;
+  background: #2E6BFF !important; border-radius: 999px !important; text-shadow: none;
+  box-shadow: 0 8px 20px -10px rgba(46, 107, 255, .7); font-weight: 600;
+}
+.cove .knap-glossy:hover:not(:disabled) { background: #3B7BFF !important; filter: none; }
+.cove .knap-glossy:active:not(:disabled) { box-shadow: none; }
+.cove .knap-glas {
+  background: rgba(255, 255, 255, .10) !important; border-radius: 999px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+}
+.cove .knap-glas:hover:not(:disabled) { background: rgba(255, 255, 255, .16) !important; filter: none; }
+
+/* Felter */
+.cove .felt { background: rgba(0, 0, 0, .22) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); border-radius: 12px !important; }
+.cove .felt:focus, .cove .felt:focus-visible { box-shadow: inset 0 0 0 1px rgba(91, 146, 255, .9), 0 0 0 4px rgba(59, 123, 255, .22) !important; }
+.cove .felt::placeholder, .cove input::placeholder, .cove textarea::placeholder { color: #8D8276; }
+
+/* Faner og segmenter: mørke piller, valgt er lysere grå */
+.cove .spor { background: rgba(0, 0, 0, .22); box-shadow: none; border-radius: 999px; }
+.cove .pille { border-radius: 999px; }
+.cove .pille[aria-current="page"], .cove .pille[aria-selected="true"] { background: rgba(255, 255, 255, .16); box-shadow: none; color: #fff; }
+.cove .nav-on { background: rgba(255, 255, 255, .15) !important; box-shadow: none; }
+
+/* Mærker: små piller uden glans */
+.cove .maerke-glans { background-image: none; }
+.cove span.maerke-glans { border-radius: 999px; padding-left: 9px; padding-right: 9px; }
+
+/* Lister: ingen hårde gitre, svage streger, rækken lysner ved hover */
+.cove .divide-y > :not([hidden]) ~ :not([hidden]) { border-color: rgba(255, 255, 255, .06); }
+.cove tbody tr { border-color: rgba(255, 255, 255, .06) !important; }
+.cove thead tr { border-color: rgba(255, 255, 255, .08) !important; }
+
+/* Mobil: topbar og bundmenu i mørkt glas */
+.cove .glas-topbar { background: rgba(38, 33, 30, .88); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .06); }
+.cove .glas.glas-nav { background: rgba(38, 33, 30, .9) !important; }
+
+/* Login og andre sider uden skal: samme scene bag indholdet */
+.cove body:not(:has(.cove-scene)) {
+  background:
+    radial-gradient(55% 42% at 50% 6%, #DED0B5 0%, rgba(216, 201, 174, 0) 72%),
+    radial-gradient(26% 46% at 8% 62%, #4A5D3A 0%, rgba(74, 93, 58, 0) 70%),
+    radial-gradient(48% 24% at 52% 88%, #8A8378 0%, rgba(138, 131, 120, 0) 72%),
+    linear-gradient(180deg, #CDBDA0 0%, #B8A88F 52%, #9E8E76 100%);
+  background-attachment: fixed;
+}
+
+/* ==================================================================
+   Bevægelse
+   ================================================================== */
+@keyframes cove-ind { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes cove-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cove-pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.cove-indhold { animation: cove-ind .45s cubic-bezier(.22, 1, .36, 1) both; }
+.cove-indhold tbody tr, .cove-indhold ul > li, .cove-indhold .glas { animation: cove-ind .45s cubic-bezier(.22, 1, .36, 1) both; }
+.cove-indhold tbody tr:nth-child(2), .cove-indhold ul > li:nth-child(2) { animation-delay: .03s; }
+.cove-indhold tbody tr:nth-child(3), .cove-indhold ul > li:nth-child(3) { animation-delay: .06s; }
+.cove-indhold tbody tr:nth-child(4), .cove-indhold ul > li:nth-child(4) { animation-delay: .09s; }
+.cove-indhold tbody tr:nth-child(5), .cove-indhold ul > li:nth-child(5) { animation-delay: .12s; }
+.cove-indhold tbody tr:nth-child(6), .cove-indhold ul > li:nth-child(6) { animation-delay: .15s; }
+.cove-indhold tbody tr:nth-child(7), .cove-indhold ul > li:nth-child(7) { animation-delay: .18s; }
+.cove-indhold tbody tr:nth-child(n+8), .cove-indhold ul > li:nth-child(n+8) { animation-delay: .21s; }
+
+/* Reduceret bevægelse: fades bliver, dybde- og glidebevægelser forsvinder */
+html[data-bevaegelse="reduceret"] .cove-indhold,
+html[data-bevaegelse="reduceret"] .cove-indhold tbody tr,
+html[data-bevaegelse="reduceret"] .cove-indhold ul > li,
+html[data-bevaegelse="reduceret"] .cove-indhold .glas,
+html[data-bevaegelse="reduceret"] .cove-popover,
+html[data-bevaegelse="reduceret"] .cove-dialog,
+html[data-bevaegelse="reduceret"] .cove-soeg,
+html[data-bevaegelse="reduceret"] .cove-toast { animation-name: cove-fade; }
+html[data-bevaegelse="reduceret"] .cove-panel { transform: none !important; }
+html[data-bevaegelse="reduceret"] .cove .vip:hover { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cove-indhold, .cove-indhold tbody tr, .cove-indhold ul > li, .cove-indhold .glas,
+  .cove-popover, .cove-dialog, .cove-soeg, .cove-toast { animation-name: cove-fade; }
+  .cove-panel { transform: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cove-panel, .cove-hoejre .cove-kort, .cove-toolbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: #3A332E !important; }
+}

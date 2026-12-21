@@ -3,9 +3,9 @@
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { kraevSuperAdmin } from "@/lib/auth";
+import { kraevAdmin, kraevSuperAdmin } from "@/lib/auth";
 import { gyldigBaggrund, gyldigStyrke } from "@/lib/baggrunde";
-import { tekst } from "@/lib/formular";
+import { tal, tekst } from "@/lib/formular";
 
 
 /** Et logo skal kunne ligge i databasen uden at gøre den tung. */
@@ -190,4 +190,14 @@ export async function sletAfsenderprofil(id: string) {
   revalidatePath(DOK);
   revalidatePath("/indstillinger/brugere");
   redirect(`${DOK}?besked=profil-slettet#profiler`);
+}
+
+/** Indstillinger → Salg → Årsmål: målet for samlet årsværdi, som Cove-gaugen måler imod. Tomt felt fjerner målet. */
+export async function gemAarsmaal(formData: FormData) {
+  const mig = await kraevAdmin();
+  const maal = tal(formData.get("maal"));
+  const data = { revenueTarget: maal != null && maal > 0 ? Math.round(maal) : null, updatedBy: mig.initials };
+  await db.settings.upsert({ where: { id: "singleton" }, update: data, create: { id: "singleton", ...data } });
+  revalidatePath("/", "layout");
+  redirect("/indstillinger/salg?gemt=aarsmaal#aarsmaal");
 }

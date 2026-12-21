@@ -1,9 +1,10 @@
 import { cn } from "@/lib/utils";
+import { Taeller } from "@/components/cove/Taeller";
 
-export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
+export function Card({ className, children, id }: { className?: string; children: React.ReactNode; id?: string }) {
   // Glossy glas: halvgennemsigtig flade, glanskuppel, refleks-kant og lagdelte skygger (globals.css → .glas).
   return (
-    <div className={cn("glas relative min-w-0 rounded-xl", className)}>
+    <div id={id} className={cn("glas relative min-w-0 rounded-xl", className)}>
       {children}
     </div>
   );
@@ -23,7 +24,7 @@ export function CardHeader({
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[color:var(--linje)]", className)}>
       <div className="min-w-0 flex-1 basis-[13rem]">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        <h2 className="kort-titel text-sm font-semibold text-foreground">{title}</h2>
         {description && <p className="text-xs text-muted-foreground mt-0.5 max-w-prose">{description}</p>}
       </div>
       {action && <div className="shrink-0 max-w-full">{action}</div>}
@@ -59,8 +60,11 @@ export function StatCard({
         tone === "success" && "toning-groen"
       )}
     >
-      <div className={cn("text-[10px] sm:text-xs font-medium uppercase tracking-wide truncate", tone === "success" ? "text-success" : "text-muted-foreground")}>{label}</div>
-      <div className={cn("mt-1 font-serif text-xl sm:text-2xl font-semibold tabular truncate", highlight && "text-primary", tone === "success" && "font-bold text-success")}>{value}</div>
+      <div className={cn("stat-label text-[10px] sm:text-xs font-medium uppercase tracking-wide truncate", tone === "success" ? "text-success" : "text-muted-foreground")}>{label}</div>
+      <div className={cn("stat-vaerdi mt-1 font-serif text-xl sm:text-2xl font-semibold tabular truncate", highlight && "text-primary", tone === "success" && "font-bold text-success")}>
+        {/* Tallet tæller op, når kortet vises */}
+        {typeof value === "string" ? <Taeller tekst={value} /> : value}
+      </div>
       {sub && <div className="mt-0.5 text-[11px] sm:text-xs leading-snug text-muted-foreground tabular">{sub}</div>}
     </div>
   );

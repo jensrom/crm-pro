@@ -15,6 +15,7 @@ import {
   FileText,
   RefreshCw,
   ClipboardCheck,
+  CalendarDays,
 } from "lucide-react";
 
 export type NavItem = { label: string; href: string; icon: React.ElementType; boern?: NavItem[]; skilleFoer?: boolean };
@@ -52,7 +53,10 @@ export const SEKTIONER: { sektion: string; punkter: NavItem[] }[] = [
   },
   {
     sektion: "Arbejde",
-    punkter: [{ label: "Aktiviteter", href: "/aktiviteter", icon: CalendarClock }],
+    punkter: [
+      { label: "Aktiviteter", href: "/aktiviteter", icon: CalendarClock },
+      { label: "Kalender", href: "/kalender", icon: CalendarDays },
+    ],
   },
 ];
 

@@ -1,14 +1,19 @@
+import { cookies } from "next/headers";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
 import { MobilNav } from "@/components/layout/MobilNav";
 import { RulTilAktiv } from "@/components/ui/rul-til-aktiv";
 import { SletRetProvider } from "@/components/ui/slet-ret";
+import { CoveSkal } from "@/components/cove/CoveSkal";
+import { HoejreKolonne } from "@/components/cove/HoejreKolonne";
 import { hentIndstillinger } from "@/lib/analysis";
 import { kraevBruger } from "@/lib/auth";
-import { kanLaese } from "@/lib/roller";
+import { kanLaese, kanSkrive } from "@/lib/roller";
 import { db } from "@/lib/db";
 import { anvendPlanlagtePriser } from "@/lib/katalog";
 import { gyldigBaggrund, gyldigStyrke, moensterCss } from "@/lib/baggrunde";
+import { COVE_KIKS, TEMA_KIKS, gyldigtTema, laesCoveValg } from "@/lib/tema";
+import { hentAarsmaal, hentSidebjaelke, hentSignaturer } from "@/lib/cove";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Prisændringer med en dato der nu er nået, lægges over på licenserne.
@@ -18,12 +23,57 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     /* må aldrig vælte layoutet */
   }
 
+  const kiks = await cookies();
+  const tema = gyldigtTema(kiks.get(TEMA_KIKS)?.value);
+
   const [bruger, i, hotAntal] = await Promise.all([
     kraevBruger(),
     hentIndstillinger(),
     db.company.count({ where: { isActive: true, isHot: true } }),
   ]);
+  const brand = { subtitle: i.brandSubtitle, markText: i.brandMarkText, logo: i.brandLogo };
+  const omraader = { salg: kanLaese(bruger.ret.salg) };
+  const indhold = <SletRetProvider admin={bruger.erAdmin} superadmin={bruger.erSuperAdmin}>{children}</SletRetProvider>;
+  const mobilNav = (
+    <MobilNav brand={brand} hotAntal={hotAntal} visIndstillinger={bruger.ret.indstillinger} omraader={omraader} bruger={bruger} />
+  );
 
+  // ---------- Cove: svævende glasvindue (standard) ----------
+  if (tema === "cove") {
+    const [aarsmaal, signaturer, sidebjaelke] = await Promise.all([
+      hentAarsmaal(),
+      omraader.salg ? hentSignaturer() : Promise.resolve({ antal: 0, raekker: [] }),
+      hentSidebjaelke(),
+    ]);
+    return (
+      <>
+        <CoveSkal
+          brand={brand}
+          bruger={{ initials: bruger.initials, name: bruger.name }}
+          omraader={omraader}
+          visIndstillinger={bruger.ret.indstillinger}
+          hotAntal={hotAntal}
+          sidebjaelke={sidebjaelke}
+          valg={laesCoveValg(kiks.get(COVE_KIKS)?.value)}
+          hoejre={
+            <HoejreKolonne
+              aarsmaal={aarsmaal}
+              signaturer={signaturer}
+              kanJustere={bruger.ret.indstillinger}
+              kanPaaminde={kanSkrive(bruger.ret.salg)}
+            />
+          }
+          mobilTop={<AppTopbar bruger={bruger} maerke={{ logo: i.brandLogo, tekst: i.brandMarkText }} utenOpdatering />}
+          mobilNav={mobilNav}
+        >
+          {indhold}
+        </CoveSkal>
+        <RulTilAktiv />
+      </>
+    );
+  }
+
+  // ---------- Det nordiske design (lyst eller mørkt) ----------
   return (
     <div className="min-h-screen">
       {/* Appens baggrund: svagt mønster under glasset (Indstillinger → Udseende) */}
@@ -36,26 +86,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ["--app-styrke" as string]: gyldigStyrke(i.bgStrength) / 100,
         }}
       />
-      <AppSidebar
-        brand={{ subtitle: i.brandSubtitle, markText: i.brandMarkText, logo: i.brandLogo }}
-        hotAntal={hotAntal}
-        visIndstillinger={bruger.ret.indstillinger}
-        omraader={{ salg: kanLaese(bruger.ret.salg) }}
-      />
+      <AppSidebar brand={brand} hotAntal={hotAntal} visIndstillinger={bruger.ret.indstillinger} omraader={omraader} />
       <div className="lg:pl-[var(--sidebar-width)]">
         <AppTopbar bruger={bruger} maerke={{ logo: i.brandLogo, tekst: i.brandMarkText }} />
-        <main className="px-4 pt-4 pb-[calc(100px+env(safe-area-inset-bottom))] sm:px-5 sm:pt-5 lg:p-7 animate-in">
-          <SletRetProvider admin={bruger.erAdmin} superadmin={bruger.erSuperAdmin}>{children}</SletRetProvider>
-        </main>
+        <main className="px-4 pt-4 pb-[calc(100px+env(safe-area-inset-bottom))] sm:px-5 sm:pt-5 lg:p-7 animate-in">{indhold}</main>
       </div>
       <RulTilAktiv />
-      <MobilNav
-        brand={{ subtitle: i.brandSubtitle, markText: i.brandMarkText, logo: i.brandLogo }}
-        hotAntal={hotAntal}
-        visIndstillinger={bruger.ret.indstillinger}
-        omraader={{ salg: kanLaese(bruger.ret.salg) }}
-        bruger={bruger}
-      />
+      {mobilNav}
     </div>
   );
 }

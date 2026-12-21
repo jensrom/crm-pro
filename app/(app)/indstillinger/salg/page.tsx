@@ -6,17 +6,38 @@ import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
 import { hentLogSkabeloner } from "@/lib/logskabeloner";
 import { FLETTEFELTER, STANDARD_EMNE, STANDARD_TEKST, hentFornyelsesmail } from "@/lib/fornyelser";
 import { gemFornyelsesmail } from "@/app/actions/fornyelser";
+import { gemAarsmaal } from "@/app/actions/indstillinger";
+import { hentAarsmaal } from "@/lib/cove";
+import { kortBeloeb } from "@/lib/format";
 import { flytLogSkabelon, gemLogSkabelon, opretLogSkabelon, sletLogSkabelon } from "@/app/actions/logskabeloner";
 
 export const dynamic = "force-dynamic";
 
 /** Indstillinger → Salg: hurtigteksterne til tilstandsloggen og mailen om fornyelse. */
 export default async function SalgsIndstillinger({ searchParams }: { searchParams: Promise<{ gemt?: string }> }) {
-  const [tekster, mail, { gemt }] = await Promise.all([hentLogSkabeloner(false), hentFornyelsesmail(), searchParams]);
+  const [tekster, mail, aar, { gemt }] = await Promise.all([hentLogSkabeloner(false), hentFornyelsesmail(), hentAarsmaal(), searchParams]);
   const erStandard = mail.emne === STANDARD_EMNE && mail.tekst === STANDARD_TEKST;
 
   return (
     <div className="max-w-3xl flex flex-col gap-5">
+      <Card id="aarsmaal" className="scroll-mt-6">
+        <CardHeader
+          title="Årsmål"
+          description={`Målet for den samlede årlige licensværdi. Måleren i højre kolonne viser, hvor langt I er. I dag: ${kortBeloeb(aar.nu)}.`}
+        />
+        <CardBody>
+          <form action={gemAarsmaal} className="flex flex-wrap items-end gap-3">
+            <div className="w-56">
+              <Label htmlFor="maal">Mål i kr. pr. år</Label>
+              <Input id="maal" name="maal" inputMode="numeric" defaultValue={aar.maal ? String(Math.round(aar.maal)) : ""} placeholder="fx 2.000.000" />
+            </div>
+            <Button size="sm" type="submit">Gem</Button>
+            {gemt === "aarsmaal" && <p className="text-sm text-success pb-2">Årsmålet er gemt.</p>}
+          </form>
+          <p className="text-xs text-muted-foreground mt-2">Lad feltet stå tomt for at fjerne målet.</p>
+        </CardBody>
+      </Card>
+
       <Card>
         <CardHeader
           title="Log skrivning"
