@@ -62,7 +62,8 @@ export function MobilNav({
   };
   const ingenFastAktiv = !faste.some((f) => fastAktiv(f.href));
 
-  const undertekst = brand.subtitle ?? "Idus Online · DK & FO";
+  // Ingen standardtekst: undertekst vises kun, når den er sat under Whitelabel
+  const undertekst = brand.subtitle ?? null;
   const maerke = (brand.markText ?? "CP").slice(0, 3);
 
   return (
@@ -149,7 +150,7 @@ export function MobilNav({
             )}
             <div className="min-w-0 flex-1">
               <div className="font-serif text-[15px] font-semibold leading-tight">CRM-Pro</div>
-              <div className="text-xs text-muted-foreground truncate">{undertekst}</div>
+              {undertekst && <div className="text-xs text-muted-foreground truncate">{undertekst}</div>}
             </div>
             <button
               type="button"

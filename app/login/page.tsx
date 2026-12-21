@@ -35,7 +35,7 @@ export default async function LoginSide({ searchParams }: { searchParams: Promis
           )}
           <div>
             <h1 className="text-lg font-semibold leading-tight">CRM-Pro</h1>
-            <p className="text-xs text-muted-foreground">{i.brandSubtitle ?? "Idus Online · DK & FO"}</p>
+            {i.brandSubtitle && <p className="text-xs text-muted-foreground">{i.brandSubtitle}</p>}
           </div>
         </div>
 

@@ -36,7 +36,7 @@ export function AppSidebar({
   const sti = usePathname();
   const soegeparametre = useSearchParams();
   const aktiv = (href: string) => erAktiv(href, sti, soegeparametre);
-  const undertekst = brand.subtitle ?? "Idus Online · DK & FO";
+  const undertekst = brand.subtitle ?? null;
   const maerke = (brand.markText ?? "CP").slice(0, 3);
 
   return (
