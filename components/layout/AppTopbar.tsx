@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { Crown, LogOut, ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { Opdatering } from "./Opdatering";
+import { Notifikationer } from "./Notifikationer";
+import type { Notifikation } from "@/lib/notifikationer";
 import { logUd } from "@/app/actions/auth";
 import { rolleNavn } from "@/lib/roller";
 
@@ -26,7 +28,7 @@ export const TITLER: Record<string, string> = {
 
 export type TopbarBruger = { initials: string; name: string; erAdmin: boolean; erSuperAdmin?: boolean; role?: string };
 
-export function AppTopbar({ bruger, maerke, utenOpdatering = false }: { bruger: TopbarBruger; maerke?: { logo: string | null; tekst: string | null }; utenOpdatering?: boolean }) {
+export function AppTopbar({ bruger, maerke, utenOpdatering = false, notifikationer }: { bruger: TopbarBruger; maerke?: { logo: string | null; tekst: string | null }; utenOpdatering?: boolean; notifikationer?: Notifikation[] }) {
   const sti = usePathname();
   const rod = "/" + (sti.split("/")[1] ?? "");
   const titel = TITLER[rod] ?? (rod === "/notater" ? "Kundenotater" : "CRM-Pro");
@@ -59,6 +61,7 @@ export function AppTopbar({ bruger, maerke, utenOpdatering = false }: { bruger: 
           <span className="hidden lg:inline text-[11px] px-1.5 py-0.5 border border-border bg-secondary">{rolleNavn(bruger.role ?? "")}</span>
         </span>
         {!utenOpdatering && <Opdatering />}
+        {notifikationer && <Notifikationer liste={notifikationer} />}
         <span className="hidden lg:contents">
           <ThemeToggle />
         </span>

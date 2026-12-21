@@ -15,6 +15,7 @@ import { gyldigBaggrund, gyldigStyrke, moensterCss } from "@/lib/baggrunde";
 import { COVE_KIKS, TEMA_KIKS, gyldigtTema, laesCoveValg } from "@/lib/tema";
 import { hentAarsmaal, hentSidebjaelke, hentSignaturer } from "@/lib/cove";
 import { hentInaktivForslag } from "@/lib/inaktive";
+import { hentNotifikationer } from "@/lib/notifikationer";
 import { InaktivForslagDialog } from "@/components/kunder/InaktivForslag";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -34,7 +35,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     db.company.count({ where: { isActive: true, isHot: true } }),
   ]);
   // Kunder uden aktive produkter: en admin bliver spurgt, om de skal sættes inaktive
-  const inaktivForslag = bruger.erAdmin ? await hentInaktivForslag().catch(() => []) : [];
+  const [inaktivForslag, notifikationer] = await Promise.all([
+    bruger.erAdmin ? hentInaktivForslag().catch(() => []) : Promise.resolve([]),
+    hentNotifikationer(bruger).catch(() => []),
+  ]);
   const forslag = inaktivForslag.length > 0 && <InaktivForslagDialog forslag={inaktivForslag} />;
   const brand = { subtitle: i.brandSubtitle, markText: i.brandMarkText, logo: i.brandLogo };
   const omraader = { salg: kanLaese(bruger.ret.salg) };
@@ -68,7 +72,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               kanPaaminde={kanSkrive(bruger.ret.salg)}
             />
           }
-          mobilTop={<AppTopbar bruger={bruger} maerke={{ logo: i.brandLogo, tekst: i.brandMarkText }} utenOpdatering />}
+          notifikationer={notifikationer}
+          mobilTop={<AppTopbar bruger={bruger} maerke={{ logo: i.brandLogo, tekst: i.brandMarkText }} utenOpdatering notifikationer={notifikationer} />}
           mobilNav={mobilNav}
         >
           {indhold}
@@ -94,7 +99,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       />
       <AppSidebar brand={brand} hotAntal={hotAntal} visIndstillinger={bruger.ret.indstillinger} omraader={omraader} />
       <div className="lg:pl-[var(--sidebar-width)]">
-        <AppTopbar bruger={bruger} maerke={{ logo: i.brandLogo, tekst: i.brandMarkText }} />
+        <AppTopbar bruger={bruger} maerke={{ logo: i.brandLogo, tekst: i.brandMarkText }} notifikationer={notifikationer} />
         <main className="px-4 pt-4 pb-[calc(100px+env(safe-area-inset-bottom))] sm:px-5 sm:pt-5 lg:p-7 animate-in">{indhold}</main>
       </div>
       <RulTilAktiv />

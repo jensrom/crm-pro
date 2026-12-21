@@ -25,6 +25,8 @@ import { cn } from "@/lib/utils";
 import { erAktiv, synligeSektioner, type NavItem } from "@/components/layout/navigation";
 import { TITLER } from "@/components/layout/AppTopbar";
 import { Opdatering } from "@/components/layout/Opdatering";
+import { Notifikationer } from "@/components/layout/Notifikationer";
+import type { Notifikation } from "@/lib/notifikationer";
 import { COVE_KIKS, TEMAER, type CoveValg, type Tema } from "@/lib/tema";
 import { vaelgTema } from "@/app/actions/tema";
 import { logUd } from "@/app/actions/auth";
@@ -41,6 +43,7 @@ type Props = {
   sidebjaelke: Sidebjaelke;
   valg: CoveValg;
   hoejre: React.ReactNode;
+  notifikationer: Notifikation[];
   mobilTop: React.ReactNode;
   mobilNav: React.ReactNode;
   children: React.ReactNode;
@@ -61,7 +64,7 @@ export function CoveSkal(props: Props) {
   );
 }
 
-function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke, valg: start, hoejre, mobilTop, mobilNav, children }: Props) {
+function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke, valg: start, hoejre, notifikationer, mobilTop, mobilNav, children }: Props) {
   const router = useRouter();
   const sti = usePathname();
   const sp = useSearchParams();
@@ -190,6 +193,7 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
             <RotateCw className={cn("h-[18px] w-[18px]", genindlaeser && "animate-spin")} />
           </button>
           <button className="cove-tb-knap" aria-label="Kopiér link" title="Kopiér link" onClick={kopierLink}><Copy className="h-[18px] w-[18px]" /></button>
+          <Notifikationer liste={notifikationer} variant="cove" />
           {omraader.salg && (
             <Link href="/opportunities#ny-opportunity" className="cove-tb-knap" aria-label="Ny opportunity" title="Ny opportunity"><Plus className="h-[18px] w-[18px]" /></Link>
           )}
