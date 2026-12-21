@@ -46,3 +46,11 @@ export function tidspunkt(d: Date | string | null | undefined) {
   }).format(t);
   return `${d1} ${klokken(t)}`;
 }
+
+/** Korte beløb til målere og fliser: 1,59 mio. kr. · 730 t.kr. · 4.320 kr. */
+export function kortBeloeb(n: number) {
+  const a = Math.abs(n);
+  if (a >= 1_000_000) return `${(n / 1_000_000).toLocaleString("da-DK", { maximumFractionDigits: 2 })} mio. kr.`;
+  if (a >= 10_000) return `${Math.round(n / 1000).toLocaleString("da-DK")} t.kr.`;
+  return `${Math.round(n).toLocaleString("da-DK")} kr.`;
+}

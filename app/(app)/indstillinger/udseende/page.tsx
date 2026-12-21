@@ -1,5 +1,8 @@
 import { AlertTriangle } from "lucide-react";
-import { Card, CardBody } from "@/components/ui/card";
+import { cookies } from "next/headers";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { TemaValg } from "@/components/indstillinger/TemaValg";
+import { COVE_KIKS, TEMA_KIKS, gyldigtTema, laesCoveValg } from "@/lib/tema";
 import { UdseendeForm } from "@/components/indstillinger/UdseendeForm";
 import { hentIndstillinger } from "@/lib/analysis";
 import { gyldigBaggrund, gyldigStyrke } from "@/lib/baggrunde";
@@ -13,7 +16,7 @@ const FEJL: Record<string, string> = {
 
 export default async function UdseendeSide({ searchParams }: { searchParams: Promise<{ besked?: string; fejl?: string }> }) {
   const { besked, fejl } = await searchParams;
-  const i = await hentIndstillinger();
+  const [i, kiks] = await Promise.all([hentIndstillinger(), cookies()]);
 
   return (
     <div className="max-w-6xl flex flex-col gap-5">
@@ -25,6 +28,12 @@ export default async function UdseendeSide({ searchParams }: { searchParams: Pro
           <CardBody className="text-sm flex items-start gap-2"><AlertTriangle className="h-4 w-4 text-danger mt-0.5 shrink-0" />{FEJL[fejl]}</CardBody>
         </Card>
       )}
+      <Card>
+        <CardHeader title="Dit udseende" description="Gælder kun dig og følger dig på alle enheder. Cove er standard; de nordiske temaer kan vælges her." />
+        <CardBody>
+          <TemaValg tema={gyldigtTema(kiks.get(TEMA_KIKS)?.value)} valg={laesCoveValg(kiks.get(COVE_KIKS)?.value)} />
+        </CardBody>
+      </Card>
       <UdseendeForm
         moenster={gyldigBaggrund(i.bgPattern)}
         styrke={gyldigStyrke(i.bgStrength)}

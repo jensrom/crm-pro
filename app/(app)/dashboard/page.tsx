@@ -4,7 +4,6 @@ import { kraevBruger } from "@/lib/auth";
 import { kanLaese } from "@/lib/roller";
 import { Info, TriangleAlert } from "lucide-react";
 import { Card, CardBody, CardHeader, StatCard } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { HotWidget } from "@/components/dashboard/HotWidget";
 import { PakkeDiagram, UdnyttelseDiagram } from "@/components/dashboard/Diagrammer";
 import { hentKunderMedNoegletal } from "@/lib/analysis";
@@ -17,6 +16,17 @@ import { grupperProdukter } from "@/lib/kundeprodukter";
 import { Leveringer } from "@/components/dashboard/Leveringer";
 import { FornyelsesPaamindelser } from "@/components/dashboard/Fornyelser";
 import { AKTIVE_STATUS, PAAMINDELSE_DAGE, hentKommendeUdloeb } from "@/lib/fornyelser";
+import { Pipeline } from "@/components/dashboard/Pipeline";
+import { LodretteSoejler, VandretteSoejler } from "@/components/dashboard/Soejler";
+import { COVE_FARVER } from "@/lib/cove";
+
+const MDR = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+
+/** "Godmorgen" før 10, "Goddag" til 17, ellers "Godaften" — dansk tid, uanset serverens tidszone. */
+function hilsen(nu: Date) {
+  const t = Number(new Intl.DateTimeFormat("da-DK", { hour: "numeric", hour12: false, timeZone: "Europe/Copenhagen" }).format(nu));
+  return t < 5 ? "Godaften" : t < 10 ? "Godmorgen" : t < 17 ? "Goddag" : "Godaften";
+}
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +35,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // Uden adgang til salg ryger man til kundelisten.
   const mig = await kraevBruger();
   if (!kanLaese(mig.ret.salg)) redirect("/kunder");
-  const [{ kunder, indstillinger }, aabneSager, pakker, hotte, udloeb] = await Promise.all([
+  const aarSiden = new Date(new Date().getFullYear(), new Date().getMonth() - 11, 1);
+  const [{ kunder, indstillinger }, aabneSager, pakker, hotte, udloeb, vundne, forfaldne, tilbudVenter] = await Promise.all([
     hentKunderMedNoegletal(),
     db.deal.findMany({
       where: { stage: { notIn: ["vundet", "tabt"] } },
@@ -39,6 +50,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       select: { id: true, name: true, hotSince: true, hotSetBy: true },
     }),
     hentKommendeUdloeb(),
+    db.deal.findMany({
+      where: { stage: "vundet", closedAt: { gte: aarSiden } },
+      select: { value: true, seatDelta: true, closedAt: true, product: { select: { pricePerUserMonth: true } } },
+    }),
+    db.activity.count({ where: { completedAt: null, dueDate: { lt: new Date(new Date().setHours(0, 0, 0, 0)) } } }),
+    db.order.count({ where: { kind: "tilbud", status: "aaben" } }),
   ]);
   // Påmindelser: udløber inden for 1½ måned (eller er udløbet) og venter stadig på kunden
   const fornyelser = udloeb.filter((r) => AKTIVE_STATUS.includes(r.status) && !r.forlaengesIkke && r.dageTil <= PAAMINDELSE_DAGE);
@@ -72,11 +89,52 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     { baand: "Under 60 %", antal: kunder.filter((k) => (k.n.udnyttelse ?? 1) < 0.6).length, fuld: false },
   ];
 
-  const sagsvaerdi = (d: (typeof aabneSager)[number]) =>
+  const sagsvaerdi = (d: { value: number | null; seatDelta: number | null; product: { pricePerUserMonth: number | null } | null }) =>
     d.value ?? (d.seatDelta && d.product?.pricePerUserMonth ? d.seatDelta * d.product.pricePerUserMonth * 12 : null);
+
+  // Vundet årsværdi pr. måned, de seneste 12 måneder
+  const nu = new Date();
+  const maaneder = Array.from({ length: 12 }, (_, i) => new Date(nu.getFullYear(), nu.getMonth() - 11 + i, 1));
+  const vundet = maaneder.map((m, i) => ({
+    navn: MDR[m.getMonth()],
+    vaerdi: vundne
+      .filter((d) => d.closedAt && d.closedAt.getFullYear() === m.getFullYear() && d.closedAt.getMonth() === m.getMonth())
+      .reduce((t, d) => t + (sagsvaerdi(d) ?? 0), 0),
+    fremhaev: i === 11,
+  }));
+  const vundetIAar = vundet.reduce((t, m) => t + m.vaerdi, 0);
+
+  // Åben pipeline fordelt på produkt
+  const prProdukt = new Map<string, { vaerdi: number; antal: number }>();
+  for (const d of aabneSager) {
+    const navn = d.product?.name ?? "Uden produkt";
+    const r = prProdukt.get(navn) ?? { vaerdi: 0, antal: 0 };
+    prProdukt.set(navn, { vaerdi: r.vaerdi + (sagsvaerdi(d) ?? 0), antal: r.antal + 1 });
+  }
+  const pipelineProdukt = [...prProdukt.entries()]
+    .map(([navn, r]) => ({ navn, ...r }))
+    .sort((a, b) => b.vaerdi - a.vaerdi)
+    .slice(0, 7)
+    .map((r, i) => ({ ...r, farve: COVE_FARVER[i % COVE_FARVER.length] }));
+
+  const fornavn = mig.name.split(" ")[0];
+  const datoTekst = nu.toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Copenhagen" });
+  const status = [
+    tilbudVenter > 0 && `${tilbudVenter} ${tilbudVenter === 1 ? "tilbud venter" : "tilbud venter"} på svar`,
+    forfaldne > 0 && `${forfaldne} ${forfaldne === 1 ? "aktivitet er" : "aktiviteter er"} forfaldne`,
+    fornyelser.length > 0 && `${fornyelser.length} ${fornyelser.length === 1 ? "aftale udløber" : "aftaler udløber"} snart`,
+  ].filter(Boolean) as string[];
 
   return (
     <div className="flex flex-col gap-6 max-w-[1400px]">
+      <header>
+        <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-tight leading-tight">{hilsen(nu)}, {fornavn}</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          <span className="first-letter:uppercase inline-block">{datoTekst}</span>
+          {status.length > 0 ? <> · {status.join(" · ")}</> : " · Alt er på plads"}
+        </p>
+      </header>
+
       <div className="kpi-grid grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-5">
         <StatCard label="Kunder" value={tal(kunder.length)} sub={`${kunder.filter((k) => k.country === "Danmark").length} danske · ${kunder.filter((k) => k.country === "Færøerne").length} færøske`} />
         <StatCard label="Licenser" value={tal(seats)} sub={`${tal(aktive)} i brug`} />
@@ -95,6 +153,39 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         Budgettet regnes udelukkende på de licenser kunderne har i dag. Antal ansatte og omsætning står på
         hver kunde som baggrundsviden om virksomhedens størrelse og indgår hverken i pris eller scope.
       </p>
+
+      <Card>
+        <CardHeader
+          title="Pipeline"
+          description="Åbne salgsmuligheder. Klik et stadie for kun at se det — tættest på lukning øverst."
+          action={<Link href="/opportunities" className="text-xs font-medium text-primary hover:underline">Opportunities</Link>}
+        />
+        <CardBody>
+          <Pipeline
+            sager={aabneSager.map((d) => ({
+              id: d.id,
+              kunde: d.company.name,
+              companyId: d.company.id,
+              titel: d.title,
+              stadie: d.stage,
+              vaerdi: sagsvaerdi(d),
+              luk: d.expectedCloseDate?.toISOString() ?? null,
+              sandsynlighed: d.probability,
+            }))}
+          />
+        </CardBody>
+      </Card>
+
+      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+        <Card>
+          <CardHeader title="Vundet årsværdi" description={`Seneste 12 måneder · ${kroner(vundetIAar)} i alt`} />
+          <CardBody><LodretteSoejler data={vundet} /></CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Pipeline pr. produkt" description="Åben værdi fordelt på produkt" />
+          <CardBody><VandretteSoejler data={pipelineProdukt} /></CardBody>
+        </Card>
+      </div>
 
       <FornyelsesPaamindelser sager={fornyelser} />
 
@@ -149,7 +240,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Card>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid gap-5">
         <Card>
           <CardHeader
             title="Største kunder efter licenser"
@@ -190,32 +281,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader
-            title="Åbne salgsmuligheder"
-            description="Dine egne scopes."
-            action={<Link href="/opportunities" className="text-xs font-medium text-primary hover:underline">Se alle</Link>}
-          />
-          <CardBody className="p-0">
-            {aabneSager.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-muted-foreground">
-                Ingen åbne sager. Opret dem selv under <Link href="/opportunities" className="text-primary hover:underline">Opportunities</Link>.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border/60">
-                {aabneSager.slice(0, 8).map((s) => (
-                  <li key={s.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45" title={s.title}>
-                    <Link href={`/kunder/${s.company.id}?fane=salg`} className="truncate font-medium min-w-0 flex-1 hover:text-primary">
-                      {s.company.name} <span className="font-normal text-xs text-muted-foreground">· {s.title}</span>
-                    </Link>
-                    <span className="text-xs tabular whitespace-nowrap">{sagsvaerdi(s) != null ? kroner(sagsvaerdi(s)) : "–"}</span>
-                    <Badge variant="muted">{s.stage}</Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardBody>
-        </Card>
       </div>
 
       {indstillinger.dataSourceNote && (

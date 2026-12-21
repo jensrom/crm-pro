@@ -483,6 +483,8 @@ model User {
   failedLogins Int       @default(0)
   /// Spærret for login indtil dette tidspunkt efter for mange forkerte forsøg
   lockedUntil  DateTime?
+  /// Brugerens udseende: cove (mørkt glas, standard) | lys | moerk (det nordiske design)
+  uiTheme      String    @default("cove")
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   /// Initialer på den der gemte sidst. Tom = ukendt (fx indlæst data).
@@ -750,6 +752,9 @@ model Settings {
   docCertText     String?
   /// Fast tekst/betingelser nederst på ordrebekræftelsen
   docOrderText    String?
+
+  /// Årsmål for den samlede årsværdi (kr.) — vises som måler i Cove-temaets højre kolonne
+  revenueTarget      Float?
 
   // --- Fornyelsesmail (Indstillinger → Salg). Tom = standardteksten i lib/fornyelser.ts ---
   renewalMailSubject String?

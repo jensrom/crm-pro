@@ -29,7 +29,8 @@ function skriverBrugeren() {
   return t === "INPUT" || t === "TEXTAREA" || t === "SELECT";
 }
 
-export function Opdatering() {
+/** skjult: kun automatikken kører (Cove har sin egen genindlæs-knap i værktøjslinjen). */
+export function Opdatering({ skjult = false }: { skjult?: boolean }) {
   const router = useRouter();
   const sti = usePathname();
   const [venter, start] = useTransition();
@@ -75,6 +76,7 @@ export function Opdatering() {
   const gammel = alder >= 2;
   void tik; // får alderen til at blive genberegnet
 
+  if (skjult) return null;
   return (
     <button
       type="button"

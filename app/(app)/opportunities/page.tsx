@@ -197,7 +197,7 @@ export default async function OpportunitiesSide({ searchParams }: { searchParams
       })()}
 
       {skriv && (
-      <Card>
+      <Card id="ny-opportunity" className="scroll-mt-6">
         <CardHeader title="Ny opportunity" description="Kvalificeret salgsmulighed. Ukvalificerede henvendelser oprettes som leads. Værdien beregnes fra pakke × licenser, hvis du ikke selv sætter den." />
         <CardBody>
           <form action={opretSag} className="grid sm:grid-cols-3 lg:grid-cols-6 gap-4 items-end">

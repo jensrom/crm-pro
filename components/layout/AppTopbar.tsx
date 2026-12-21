@@ -8,7 +8,7 @@ import { Opdatering } from "./Opdatering";
 import { logUd } from "@/app/actions/auth";
 import { rolleNavn } from "@/lib/roller";
 
-const TITLER: Record<string, string> = {
+export const TITLER: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/kunder": "Kunder",
   "/kontakter": "Kontakter",
@@ -20,12 +20,13 @@ const TITLER: Record<string, string> = {
   "/tilkoeb": "Tilkøb",
   "/produkter": "Produkter",
   "/aktiviteter": "Aktiviteter",
+  "/kalender": "Kalender",
   "/indstillinger": "Indstillinger",
 };
 
 export type TopbarBruger = { initials: string; name: string; erAdmin: boolean; erSuperAdmin?: boolean; role?: string };
 
-export function AppTopbar({ bruger, maerke }: { bruger: TopbarBruger; maerke?: { logo: string | null; tekst: string | null } }) {
+export function AppTopbar({ bruger, maerke, utenOpdatering = false }: { bruger: TopbarBruger; maerke?: { logo: string | null; tekst: string | null }; utenOpdatering?: boolean }) {
   const sti = usePathname();
   const rod = "/" + (sti.split("/")[1] ?? "");
   const titel = TITLER[rod] ?? (rod === "/notater" ? "Kundenotater" : "CRM-Pro");
@@ -57,7 +58,7 @@ export function AppTopbar({ bruger, maerke }: { bruger: TopbarBruger; maerke?: {
           <span className="hidden md:inline">{bruger.name}</span>
           <span className="hidden lg:inline text-[11px] px-1.5 py-0.5 border border-border bg-secondary">{rolleNavn(bruger.role ?? "")}</span>
         </span>
-        <Opdatering />
+        {!utenOpdatering && <Opdatering />}
         <span className="hidden lg:contents">
           <ThemeToggle />
         </span>
