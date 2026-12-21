@@ -12,6 +12,7 @@ import { dokNr, subNr } from "@/lib/dokumenter";
 import { findInternStatus } from "@/lib/intern";
 import { ordreTotal } from "@/lib/ordre-pdf";
 import { cn } from "@/lib/utils";
+import { KlikbarRaekke } from "@/components/ui/klikbar-raekke";
 
 export const dynamic = "force-dynamic";
 
@@ -142,7 +143,7 @@ export default async function OrdrelisteSide({
                     const opgradering = o.lines.some((l) => l.lineKind === "opgradering");
                     const udloebet = erTilbud && o.validUntil != null && o.validUntil < nu;
                     return (
-                      <tr key={o.id} className={cn("border-b border-border/60 last:border-0 hover:brightness-110 transition-colors", erTilbud ? "raekke-tilbud" : "raekke-ordre")}>
+                      <KlikbarRaekke key={o.id} href={`/ordrer/${o.id}`} label={`Åbn ${dokNr(o)}`} className={cn("border-b border-border/60 last:border-0 hover:brightness-110 transition-colors", erTilbud ? "raekke-tilbud" : "raekke-ordre")}>
                         <td className="px-5 py-2.5 font-medium tabular whitespace-nowrap">
                           <Link href={`/ordrer/${o.id}`} className="hover:text-primary">{dokNr(o)}</Link>
                         </td>
@@ -188,7 +189,7 @@ export default async function OrdrelisteSide({
                             <Download className="h-3.5 w-3.5" />
                           </a>
                         </td>
-                      </tr>
+                      </KlikbarRaekke>
                     );
                   })}
                 </tbody>
