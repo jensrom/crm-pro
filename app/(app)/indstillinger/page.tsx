@@ -1,3 +1,5 @@
+import { kraevBruger } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { hentIndstillinger } from "@/lib/analysis";
@@ -26,6 +28,8 @@ export default async function IndstillingerSide({
 }: {
   searchParams: Promise<{ demo?: string; antal?: string; produkter?: string; licenser?: string }>;
 }) {
+  // Generelt er systemindstillinger — administratorer lander på Katalog
+  if (!(await kraevBruger()).ret.indstillinger) redirect("/indstillinger/katalog");
   const { demo, antal, produkter: nyeProdukter, licenser: nyeLicenser } = await searchParams;
   const [i, antalKunder, antalSager, pipe, demoAntal] = await Promise.all([
     hentIndstillinger(),

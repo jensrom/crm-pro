@@ -85,7 +85,13 @@ export default async function KundeSide({
         },
         orders: { include: { lines: true }, orderBy: { number: "desc" }, take: 5 },
         contacts: { orderBy: [{ isPrimary: "desc" }, { firstName: "asc" }] },
-        deals: { include: { product: true }, orderBy: { createdAt: "desc" } },
+        deals: {
+          include: {
+            product: true,
+            orders: { where: { kind: "tilbud" }, select: { id: true, kind: true, number: true, status: true, sentToCustomerAt: true, sentToCustomerBy: true }, orderBy: { createdAt: "desc" } },
+          },
+          orderBy: { createdAt: "desc" },
+        },
         logEntries: { orderBy: [{ pinned: "desc" }, { createdAt: "desc" }], take: 60 },
         activities: { where: { completedAt: null }, orderBy: { dueDate: "asc" }, take: 10 },
         notes_: { select: { id: true, completedAt: true } },

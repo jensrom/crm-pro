@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,13 +21,12 @@ import {
   Type,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { erAktiv, synligeSektioner, type NavItem } from "@/components/layout/navigation";
+import { erAktiv, erAktivPunkt, synligeSektioner, type NavItem } from "@/components/layout/navigation";
 import { TITLER } from "@/components/layout/AppTopbar";
 import { Opdatering } from "@/components/layout/Opdatering";
 import { Notifikationer } from "@/components/layout/Notifikationer";
 import type { Notifikation } from "@/lib/notifikationer";
-import { COVE_KIKS, TEMAER, type CoveValg, type Tema } from "@/lib/tema";
-import { vaelgTema } from "@/app/actions/tema";
+import { COVE_KIKS, type CoveValg } from "@/lib/tema";
 import { logUd } from "@/app/actions/auth";
 import { ToastProvider, useToast } from "@/components/cove/Toast";
 import { CoveSoeg } from "@/components/cove/CoveSoeg";
@@ -82,7 +81,6 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
   const [genindlaeser, setGenindlaeser] = useState(false);
   const [flyt, setFlyt] = useState({ x: 0, y: 0 });
   const traek = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
-  const [, startTema] = useTransition();
 
   const setValg = useCallback((nyt: Partial<CoveValg>) => {
     setValgRaa((v) => {
@@ -130,9 +128,9 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
     document.getElementById("cove-midte-rul")?.scrollTo({ top: 0 });
   }, [sti]);
 
-  const nav = synligeSektioner(omraader).flatMap((s) => s.punkter.flatMap((p) => [p, ...(p.boern ?? [])]));
-  const badge = (href: string) =>
-    href === "/kunder?hot=1" ? hotAntal : href === "/aktiviteter" ? sidebjaelke.forfaldne : href === "/intern" ? sidebjaelke.intern : 0;
+  const sektioner = synligeSektioner(omraader);
+  const nav = sektioner.flatMap((s) => s.punkter);
+  const badge = (href: string) => (href === "/aktiviteter" ? sidebjaelke.forfaldne : href === "/intern" ? sidebjaelke.intern : 0);
 
   function genindlaes() {
     setGenindlaeser(true);
@@ -200,8 +198,19 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
             </Link>
 
             <nav className="cove-nav">
-              {nav.map((p) => (
-                <NavRaekke key={p.href} p={p} on={erAktiv(p.href, sti, sp) && !(p.boern ?? []).some((b) => erAktiv(b.href, sti, sp))} antal={badge(p.href)} />
+              {sektioner.map((s, i) => (
+                <div key={s.sektion} className="flex flex-col gap-0.5">
+                  <div className={cn("cove-skjul-ikon cove-gruppe-titel", i === 0 && "!mt-0")}>{s.sektion}</div>
+                  {s.punkter.map((p) => (
+                    <NavRaekke
+                      key={p.href}
+                      p={p}
+                      on={erAktivPunkt(p, sti, sp)}
+                      antal={badge(p.href)}
+                      hot={p.href === "/kunder" ? hotAntal : 0}
+                    />
+                  ))}
+                </div>
               ))}
             </nav>
 
@@ -291,7 +300,7 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
       {popover === "aa" && (
         <div className="cove-dialog-bag" onClick={() => setPopover(null)}>
           <div onClick={(e) => e.stopPropagation()}>
-            <VisningsValg valg={valg} setValg={setValg} onTema={(t) => startTema(() => vaelgTema(t))} luk={() => setPopover(null)} somDialog />
+            <VisningsValg valg={valg} setValg={setValg} somDialog />
           </div>
         </div>
       )}
@@ -302,11 +311,28 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
   );
 }
 
-function NavRaekke({ p, on, antal }: { p: NavItem; on: boolean; antal: number }) {
+function NavRaekke({ p, on, antal, hot = 0 }: { p: NavItem; on: boolean; antal: number; hot?: number }) {
+  const router = useRouter();
   return (
     <Link href={p.href} aria-current={on ? "page" : undefined} className={cn("cove-nav-raekke", on && "on")} title={p.label}>
       <p.icon className="h-[19px] w-[19px] shrink-0" />
       <span className="cove-skjul-ikon truncate flex-1">{p.label}</span>
+      {/* Hot-tælleren fører direkte til Hot-filteret på Kunder */}
+      {hot > 0 && (
+        <span
+          role="link"
+          tabIndex={-1}
+          title={`${hot} hot ${hot === 1 ? "kunde" : "kunder"}`}
+          className="cove-badge cove-badge-hot"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            router.push("/kunder?hot=1");
+          }}
+        >
+          {hot}<span className="cove-skjul-ikon">&nbsp;hot</span>
+        </span>
+      )}
       {antal > 0 && <span className="cove-badge">{antal > 99 ? "99+" : antal}</span>}
     </Link>
   );
@@ -341,27 +367,10 @@ function Segment<T extends string>({ valgt, valg, onValg, label }: { valgt: T; v
   );
 }
 
-function VisningsValg({ valg, setValg, onTema, luk, somDialog = false }: { valg: CoveValg; setValg: (v: Partial<CoveValg>) => void; onTema: (t: Tema) => void; luk: () => void; somDialog?: boolean }) {
+function VisningsValg({ valg, setValg, somDialog = false }: { valg: CoveValg; setValg: (v: Partial<CoveValg>) => void; somDialog?: boolean }) {
   return (
     <div className={somDialog ? "cove-dialog !w-[360px] !p-5" : "cove-popover left-1/2 -translate-x-1/2 w-[320px]"} role="dialog" aria-label="Visningsvalg">
       <div className="text-xs font-semibold uppercase tracking-wide text-[color:var(--cove-tekst-3)] mb-2">Udseende</div>
-      <div className="flex flex-col gap-1 mb-3">
-        {TEMAER.map((t) => (
-          <button
-            key={t.key}
-            className={cn("cove-valgraekke", t.key === "cove" && "on")}
-            onClick={() => {
-              if (t.key !== "cove") {
-                luk();
-                onTema(t.key);
-              }
-            }}
-          >
-            <span className="font-medium">{t.label}</span>
-            <span className="text-xs text-[color:var(--cove-tekst-3)]">{t.beskrivelse}</span>
-          </button>
-        ))}
-      </div>
       <Valgrad label="Bue">
         <Segment label="Bue" valgt={valg.bue} onValg={(bue) => setValg({ bue })} valg={[{ key: "flad", label: "Flad" }, { key: "buet", label: "Buet" }, { key: "dyb", label: "Dyb" }]} />
       </Valgrad>

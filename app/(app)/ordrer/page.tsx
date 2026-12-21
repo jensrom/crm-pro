@@ -82,7 +82,7 @@ export default async function OrdrelisteSide({
 
       <Card>
         <CardHeader
-          title="Ordreliste"
+          title="Tilbud & ordrer"
           description={`${tal(ordrer.length)} dokumenter${kunde && ordrer[0]?.company ? ` for ${ordrer[0].company.name}` : ""}${soeg ? ` der matcher "${soeg}"` : ""}. PDF'en genskabes altid ud fra det gemte dokument.`}
           action={
             !skriv ? undefined : <div className="flex items-center gap-2">
@@ -176,9 +176,12 @@ export default async function OrdrelisteSide({
                             : erTilbud && o.status === "afvist"
                             ? <span className="text-danger">Afvist</span>
                             : erTilbud
-                            ? o.validUntil
-                              ? <span className={udloebet ? "text-muted-foreground" : "text-foreground"}>{udloebet ? "Udløbet" : `Gyldig til ${datoKort(o.validUntil)}`}</span>
-                              : <span className="text-muted-foreground">–</span>
+                            ? <span className="inline-flex items-center gap-1.5">
+                                {o.sentToCustomerAt
+                                  ? <Badge variant="success">Sendt {datoKort(o.sentToCustomerAt)}</Badge>
+                                  : <Badge variant="warning">Ikke sendt</Badge>}
+                                {o.validUntil && <span className={udloebet ? "text-muted-foreground" : "text-foreground"}>{udloebet ? "Udløbet" : `til ${datoKort(o.validUntil)}`}</span>}
+                              </span>
                             : o.appliedAt
                               ? <span className="text-success">Overført {datoKort(o.appliedAt)}</span>
                               : o.companyId ? <span className="text-warning">Ikke overført</span> : <span className="text-muted-foreground">–</span>}

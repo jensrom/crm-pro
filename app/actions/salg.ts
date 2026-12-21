@@ -6,7 +6,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { kraevLeads, kraevSkriv, kraevSuperAdmin, kraevAdmin } from "@/lib/auth";
+import { kraevLeads, kraevSkriv, kraevSuperAdmin, kraevAdmin, kraevOpgaver } from "@/lib/auth";
 import { formular, type Formular } from "@/lib/formular";
 import { AKTIVITETSTYPER, STADIER } from "@/lib/labels";
 import { STADIE_SANDSYNLIGHED, afsluttetDage, erAfsluttet, stadieLabel } from "@/lib/pipeline";
@@ -65,8 +65,13 @@ export async function opretSag(formData: FormData) {
 export async function flytStadie(id: string, stadie: string) {
   const mig = await kraevSkriv("salg");
   if (!STADIER.some((s) => s.key === stadie)) return;
-  const foer = await db.deal.findUnique({ where: { id } });
+  const foer = await db.deal.findUnique({
+    where: { id },
+    include: { orders: { where: { kind: "tilbud", status: { not: "afvist" } }, select: { sentToCustomerAt: true } } },
+  });
   if (!foer || foer.stage === stadie) return;
+  // Et tilbud der ikke er sendt til kunden, låser salgsmuligheden i "Tilbud sendt"
+  if (foer.stage === "tilbud" && (stadie === "forhandling" || stadie === "vundet") && foer.orders.length > 0 && !foer.orders.some((o) => o.sentToCustomerAt)) return;
 
   const afsluttet = erAfsluttet(stadie);
   // Rør kun sandsynligheden hvis den stadig står på standarden for det gamle
@@ -133,7 +138,8 @@ export async function opretAktivitet(formData: FormData) {
 }
 
 export async function skiftAktivitet(id: string, faerdig: boolean) {
-  await kraevSkriv("salg");
+  // Behandle opgaver: alle roller, også Læser
+  await kraevOpgaver();
   const a = await db.activity.update({ where: { id }, data: { completedAt: faerdig ? new Date() : null } });
   opfriskAktiviteter(a.companyId);
 }

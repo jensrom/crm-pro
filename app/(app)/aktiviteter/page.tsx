@@ -79,7 +79,7 @@ export default async function AktiviteterSide() {
                 const forfalden = a.dueDate && a.dueDate < nu;
                 return (
                   <li key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe" title={a.description ?? undefined}>
-                    {skriv && (
+                    {mig.ret.opgaver && (
                     <form action={async () => { "use server"; await skiftAktivitet(a.id, true); }}>
                       <button
                         type="submit"
@@ -128,7 +128,7 @@ export default async function AktiviteterSide() {
                     {a.company && <span className="text-xs text-muted-foreground"> · {a.company.name}</span>}
                   </div>
                   <span className="text-xs text-muted-foreground tabular shrink-0">{dato(a.completedAt)}</span>
-                  {skriv && (
+                  {mig.ret.opgaver && (
                   <form action={async () => { "use server"; await skiftAktivitet(a.id, false); }}>
                     <button type="submit" aria-label="Genåbn" className="text-muted-foreground hover:text-foreground p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <Undo2 className="h-3.5 w-3.5" />

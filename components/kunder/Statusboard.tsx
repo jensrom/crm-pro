@@ -9,6 +9,8 @@ import { GemtAf } from "@/components/ui/gemt-af";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { LicensOptions, type LicensGruppe } from "@/components/produkter/LicensOptions";
 import { flytStadie, opdaterSag, opretSag, sletSag } from "@/app/actions/salg";
+import { markerTilbudSendt } from "@/app/actions/ordrer";
+import { dokNr } from "@/lib/dokumenter";
 import {
   AABNE_STADIER, dageSiden, dageTilOprydning, delPipeline, naboStadier, sagsVaerdi, stadieLabel,
 } from "@/lib/pipeline";
@@ -35,6 +37,8 @@ type Sag = {
   notes: string | null;
   nextStep: string | null;
   lostReason: string | null;
+  /** Tilbud lavet ud fra salgsmuligheden (nyeste først) */
+  orders?: { id: string; kind: string; number: number; status: string; sentToCustomerAt: Date | null; sentToCustomerBy: string | null }[];
 };
 
 type Bevaegelse = { id: string; content: string; author: string | null; createdAt: Date };
@@ -110,7 +114,7 @@ export function Statusboard({
             const sum = iKolonne.reduce((s, d) => s + (sagsVaerdi(d) ?? 0), 0);
             return (
               <Kolonne key={st.key} titel={st.label} farve={KOLONNEFARVE[st.key]} antal={iKolonne.length} sum={sum}>
-                {iKolonne.map((d) => <SagsKort key={d.id} sag={d} grupper={grupper} nu={nu} kanSkrive={kanSkrive} />)}
+                {iKolonne.map((d) => <SagsKort key={d.id} sag={d} grupper={grupper} nu={nu} kanSkrive={kanSkrive} kundeId={kundeId} />)}
               </Kolonne>
             );
           })}
@@ -269,8 +273,12 @@ function IkonKnap({
   );
 }
 
-function SagsKort({ sag: d, grupper, nu, kanSkrive }: { sag: Sag; grupper: LicensGruppe[]; nu: Date; kanSkrive: boolean }) {
+function SagsKort({ sag: d, grupper, nu, kanSkrive, kundeId }: { sag: Sag; grupper: LicensGruppe[]; nu: Date; kanSkrive: boolean; kundeId: string }) {
   const v = sagsVaerdi(d);
+  // Tilbuddet på salgsmuligheden — kun åbne/godkendte tæller, afviste er historik
+  const tilbud = (d.orders ?? []).find((o) => o.kind === "tilbud" && o.status !== "afvist") ?? null;
+  // Er der et tilbud, skal det være sendt, før salgsmuligheden kan gå videre eller vindes
+  const laast = d.stage === "tilbud" && !!tilbud && !tilbud.sentToCustomerAt;
   const iStadie = dageSiden(d.stageChangedAt ?? d.createdAt, nu) ?? 0;
   const overskredet = d.expectedCloseDate != null && d.expectedCloseDate < nu;
   const { forrige, naeste } = naboStadier(d.stage);
@@ -295,6 +303,50 @@ function SagsKort({ sag: d, grupper, nu, kanSkrive }: { sag: Sag; grupper: Licen
         </p>
       )}
 
+      {kanSkrive && d.stage === "kvalificeret" && !tilbud && (
+        <Link
+          href={`/ordrer/ny?type=tilbud&kunde=${kundeId}&salg=${d.id}`}
+          className="knap-glossy h-8 rounded-full text-xs font-medium text-white inline-flex items-center justify-center gap-1.5"
+        >
+          <Plus className="h-3.5 w-3.5" /> Opret tilbud
+        </Link>
+      )}
+
+      {tilbud && (
+        <div
+          className={cn(
+            "rounded-lg px-2.5 py-2 text-xs flex flex-col gap-1.5 border",
+            tilbud.sentToCustomerAt ? "border-success/40 bg-success/10" : "border-warning/50 bg-warning/10",
+          )}
+        >
+          <Link href={`/ordrer/${tilbud.id}`} className="font-medium tabular hover:underline">{dokNr(tilbud)}</Link>
+          <form action={markerTilbudSendt.bind(null, tilbud.id, !tilbud.sentToCustomerAt)}>
+            <button
+              type="submit"
+              disabled={!kanSkrive}
+              className="flex items-center gap-2 text-left disabled:cursor-default"
+              aria-pressed={!!tilbud.sentToCustomerAt}
+            >
+              <span
+                className={cn(
+                  "h-4 w-4 rounded grid place-items-center shrink-0 border",
+                  tilbud.sentToCustomerAt ? "bg-success border-success text-white" : "border-warning",
+                )}
+              >
+                {tilbud.sentToCustomerAt && <Check className="h-3 w-3" />}
+              </span>
+              <span>
+                Sendt til kunden
+                {tilbud.sentToCustomerAt && (
+                  <span className="text-muted-foreground"> · {datoKort(tilbud.sentToCustomerAt)}{tilbud.sentToCustomerBy ? ` ${tilbud.sentToCustomerBy}` : ""}</span>
+                )}
+              </span>
+            </button>
+          </form>
+          {laast && <span className="text-warning">Markér tilbuddet som sendt for at gå videre</span>}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground tabular">
         <span className={cn("inline-flex items-center gap-1", iStadie >= 30 && "text-warning font-medium")} title="Dage i nuværende stadie">
           <Clock className="h-3 w-3" /> {iStadie === 0 ? "i dag" : `${iStadie} d.`}
@@ -314,15 +366,21 @@ function SagsKort({ sag: d, grupper, nu, kanSkrive }: { sag: Sag; grupper: Licen
             </IkonKnap>
           ) : <span className="h-7 w-7" />}
           {naeste && naeste !== "vundet" && (
-            <IkonKnap action={flytStadie.bind(null, d.id, naeste)} titel={`Videre til ${stadieLabel(naeste)}`} className="hover:text-primary">
-              <ChevronRight className="h-4 w-4" />
-            </IkonKnap>
+            laast
+              ? <span className="h-7 w-7 grid place-items-center text-muted-foreground/30" title="Markér tilbuddet som sendt først"><ChevronRight className="h-4 w-4" /></span>
+              : <IkonKnap action={flytStadie.bind(null, d.id, naeste)} titel={`Videre til ${stadieLabel(naeste)}`} className="hover:text-primary">
+                  <ChevronRight className="h-4 w-4" />
+                </IkonKnap>
           )}
         </div>
         <div className="flex items-center">
-          <IkonKnap action={flytStadie.bind(null, d.id, "vundet")} titel="Markér som vundet" className="hover:text-success">
-            <Check className="h-3.5 w-3.5" />
-          </IkonKnap>
+          {laast ? (
+            <span className="h-7 w-7 grid place-items-center text-muted-foreground/30" title="Markér tilbuddet som sendt først"><Check className="h-3.5 w-3.5" /></span>
+          ) : (
+            <IkonKnap action={flytStadie.bind(null, d.id, "vundet")} titel="Markér som vundet" className="hover:text-success">
+              <Check className="h-3.5 w-3.5" />
+            </IkonKnap>
+          )}
           <IkonKnap action={flytStadie.bind(null, d.id, "tabt")} titel="Markér som tabt" className="hover:text-danger">
             <X className="h-3.5 w-3.5" />
           </IkonKnap>

@@ -23,22 +23,26 @@ export async function hentAarsmaal() {
         product: { select: { licenseModel: true, pricePerUserMonth: true, family: { select: { name: true, sortOrder: true } } } },
       },
     }),
-    db.settings.findUnique({ where: { id: "singleton" }, select: { revenueTarget: true } }),
+    db.productFamily.findMany({ where: { isActive: true }, select: { name: true, sortOrder: true, annualTarget: true } }),
   ]);
-  const pr = new Map<string, { vaerdi: number; orden: number }>();
+  const pr = new Map<string, { vaerdi: number; orden: number; maal?: number | null }>();
+  // Produkter med et mål vises, også selvom de ikke har solgt endnu
+  for (const f of indst) if (f.annualTarget) pr.set(f.name, { vaerdi: 0, orden: f.sortOrder, maal: f.annualTarget });
   for (const l of linjer) {
     const v = linjeAarsvaerdi(l) ?? 0;
     if (v <= 0) continue;
     const navn = l.product.family?.name ?? "Øvrige";
-    const f = pr.get(navn) ?? { vaerdi: 0, orden: l.product.family?.sortOrder ?? 999 };
+    const f = pr.get(navn) ?? { vaerdi: 0, orden: l.product.family?.sortOrder ?? 999, maal: indst.find((x) => x.name === navn)?.annualTarget ?? null };
     f.vaerdi += v;
     pr.set(navn, f);
   }
   const segmenter = [...pr.entries()]
     .sort((a, b) => b[1].vaerdi - a[1].vaerdi)
-    .map(([navn, f], i) => ({ navn, vaerdi: f.vaerdi, farve: COVE_FARVER[i % COVE_FARVER.length] }));
+    .map(([navn, f], i) => ({ navn, vaerdi: f.vaerdi, maal: f.maal ?? null, farve: COVE_FARVER[i % COVE_FARVER.length] }));
   const nu = segmenter.reduce((s, x) => s + x.vaerdi, 0);
-  return { maal: indst?.revenueTarget ?? null, nu, segmenter };
+  // Det samlede mål er summen af produkternes mål (Indstillinger → Katalog)
+  const sum = segmenter.reduce((s, x) => s + (x.maal ?? 0), 0);
+  return { maal: sum > 0 ? sum : null, nu, segmenter };
 }
 export type Aarsmaal = Awaited<ReturnType<typeof hentAarsmaal>>;
 
@@ -53,7 +57,7 @@ export async function hentSignaturer() {
       take: 4,
       select: {
         id: true, kind: true, number: true, orderDate: true, validUntil: true, recipientName: true, recipientEmail: true,
-        recipientAttn: true, companyId: true,
+        recipientAttn: true, companyId: true, sentToCustomerAt: true,
       },
     }),
   ]);
@@ -66,7 +70,9 @@ export async function hentSignaturer() {
       attn: t.recipientAttn,
       mail: t.recipientEmail,
       companyId: t.companyId,
-      sendt: t.orderDate.toISOString(),
+      // Tælleren går fra den dag tilbuddet blev sendt; ikke sendt = null
+      sendt: t.sentToCustomerAt?.toISOString() ?? null,
+      oprettet: t.orderDate.toISOString(),
       gyldigTil: t.validUntil?.toISOString() ?? null,
     })),
   };

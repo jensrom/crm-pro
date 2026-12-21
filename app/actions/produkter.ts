@@ -3,7 +3,7 @@
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { kraevSuperAdmin } from "@/lib/auth";
+import { kraevOpsaetning } from "@/lib/auth";
 import { formular } from "@/lib/formular";
 
 function opfrisk() {
@@ -16,7 +16,7 @@ function opfrisk() {
 }
 
 export async function skiftAktiv(id: string, aktiv: boolean) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   await db.product.update({ where: { id }, data: { isActive: aktiv } });
   opfrisk();
 }
@@ -32,7 +32,7 @@ export async function skiftAktiv(id: string, aktiv: boolean) {
  * Sager der peger på produktet mister blot produktreferencen; selve sagen består.
  */
 export async function sletProduktEndeligt(id: string, formData: FormData) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const f = formular(formData);
   const flytTil = f.tekst("flytTil");
   const sletLinjer = f.flueben("sletLinjer");

@@ -1,3 +1,4 @@
+import { kraevSuperAdmin } from "@/lib/auth";
 import { AlertTriangle, ImageIcon } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export default async function WhitelabelSide({
 }: {
   searchParams: Promise<{ besked?: string; fejl?: string }>;
 }) {
+  await kraevSuperAdmin();
   const { besked, fejl } = await searchParams;
   const i = await hentIndstillinger();
   const undertekst = i.brandSubtitle ?? "Idus Online · DK & FO";

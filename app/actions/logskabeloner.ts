@@ -3,7 +3,7 @@
 /** Indstillinger → Salg → Log skrivning: hurtigteksterne til tilstandsloggen. */
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { kraevSuperAdmin } from "@/lib/auth";
+import { kraevOpsaetning } from "@/lib/auth";
 import { formular } from "@/lib/formular";
 
 function opfrisk() {
@@ -12,7 +12,7 @@ function opfrisk() {
 }
 
 export async function opretLogSkabelon(formData: FormData) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const tekst = formular(formData).tekst("tekst")?.slice(0, 120);
   if (!tekst) return;
   const sidste = await db.logSkabelon.aggregate({ _max: { sortOrder: true } });
@@ -21,7 +21,7 @@ export async function opretLogSkabelon(formData: FormData) {
 }
 
 export async function gemLogSkabelon(id: string, formData: FormData) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const f = formular(formData);
   const tekst = f.tekst("tekst")?.slice(0, 120);
   if (!tekst) return;
@@ -33,14 +33,14 @@ export async function gemLogSkabelon(id: string, formData: FormData) {
 }
 
 export async function sletLogSkabelon(id: string) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   await db.logSkabelon.deleteMany({ where: { id } });
   opfrisk();
 }
 
 /** Flytter en tekst én plads op eller ned i rækkefølgen. */
 export async function flytLogSkabelon(id: string, retning: -1 | 1) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const alle = await db.logSkabelon.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } });
   const i = alle.findIndex((a) => a.id === id);
   const j = i + retning;

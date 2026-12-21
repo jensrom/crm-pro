@@ -54,7 +54,7 @@ function AarsmaalKort({ a, kanJustere }: { a: Aarsmaal; kanJustere: boolean }) {
         <div className="flex items-center gap-1.5">
           <span className="cove-pille-lille">Årsværdi</span>
           {kanJustere && (
-            <Link href="/indstillinger/salg#aarsmaal" aria-label="Indstil årsmål" className="cove-ikonknap h-7 w-7">
+            <Link href="/indstillinger/katalog" aria-label="Indstil årsmål" className="cove-ikonknap h-7 w-7">
               <MoreHorizontal className="h-4 w-4" />
             </Link>
           )}
@@ -97,17 +97,27 @@ function AarsmaalKort({ a, kanJustere }: { a: Aarsmaal; kanJustere: boolean }) {
 
       <ul className="mt-4 flex flex-col gap-1.5">
         {a.segmenter.slice(0, 6).map((s) => (
-          <li key={s.navn} className="flex items-center gap-2.5 text-[13px]">
-            <span className="h-2.5 w-2.5 rounded-[3px] shrink-0" style={{ background: s.farve }} />
-            <span className="truncate flex-1 text-[color:var(--cove-tekst-2)]">{s.navn}</span>
-            <span className="font-semibold tabular">{kortBeloeb(s.vaerdi)}</span>
+          <li key={s.navn} className="flex flex-col gap-1 text-[13px]">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2.5 w-2.5 rounded-[3px] shrink-0" style={{ background: s.farve }} />
+              <span className="truncate flex-1 text-[color:var(--cove-tekst-2)]">{s.navn}</span>
+              <span className="font-semibold tabular whitespace-nowrap">
+                {kortBeloeb(s.vaerdi)}
+                {s.maal ? <span className="font-normal text-[color:var(--cove-tekst-3)]"> / {kortBeloeb(s.maal)}</span> : null}
+              </span>
+            </div>
+            {s.maal ? (
+              <div className="ml-5 h-1 rounded-full bg-white/10 overflow-hidden" aria-hidden>
+                <div className="h-full rounded-full" style={{ width: `${Math.min(100, (s.vaerdi / s.maal) * 100)}%`, background: s.farve }} />
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>
 
       {kanJustere && (
-        <Link href="/indstillinger/salg#aarsmaal" className="cove-knap-primaer mt-4 w-full">
-          {a.maal ? "Justér mål" : "Sæt et årsmål"}
+        <Link href="/indstillinger/katalog" className="cove-knap-primaer mt-4 w-full">
+          {a.maal ? "Justér mål i Kataloget" : "Sæt årsmål i Kataloget"}
         </Link>
       )}
     </section>
@@ -119,7 +129,8 @@ function AarsmaalKort({ a, kanJustere }: { a: Aarsmaal; kanJustere: boolean }) {
 // ------------------------------------------------------------------
 
 const dage = (fra: Date, til: Date) => Math.round((til.getTime() - fra.getTime()) / 86_400_000);
-const siden = (iso: string) => {
+const siden = (iso: string | null) => {
+  if (!iso) return "ikke sendt endnu";
   const d = dage(new Date(iso), new Date());
   return d <= 0 ? "sendt i dag" : d === 1 ? "sendt i går" : `sendt for ${d} dage siden`;
 };
@@ -153,7 +164,8 @@ function SignaturRaekke({ r, kanPaaminde }: { r: Signaturer["raekker"][number]; 
   const til = r.gyldigTil ? new Date(r.gyldigTil) : null;
   const udloebet = til ? til < nu : false;
   // Fremdrift: hvor langt tilbuddets gyldighed er brugt
-  const fremdrift = til ? Math.min(1, Math.max(0, dage(new Date(r.sendt), nu) / Math.max(1, dage(new Date(r.sendt), til)))) : 0.5;
+  const fra = new Date(r.sendt ?? r.oprettet);
+  const fremdrift = til ? Math.min(1, Math.max(0, dage(fra, nu) / Math.max(1, dage(fra, til)))) : 0.5;
 
   function paamind() {
     if (r.mail) {

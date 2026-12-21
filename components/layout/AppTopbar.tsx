@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Crown, LogOut, ShieldCheck } from "lucide-react";
-import { ThemeToggle } from "./ThemeToggle";
 import { Opdatering } from "./Opdatering";
 import { Notifikationer } from "./Notifikationer";
 import type { Notifikation } from "@/lib/notifikationer";
@@ -16,11 +15,11 @@ export const TITLER: Record<string, string> = {
   "/kontakter": "Kontakter",
   "/leads": "Leads",
   "/opportunities": "Opportunities",
-  "/ordrer": "Ordreliste",
+  "/ordrer": "Tilbud & ordrer",
   "/intern": "Klar til intern salg",
   "/fornyelser": "Kommende udløb",
-  "/tilkoeb": "Tilkøb",
-  "/produkter": "Produkter",
+  "/tilkoeb": "Licenser & tilkøb",
+  "/produkter": "Licenser & tilkøb",
   "/aktiviteter": "Aktiviteter",
   "/kalender": "Kalender",
   "/indstillinger": "Indstillinger",
@@ -63,7 +62,6 @@ export function AppTopbar({ bruger, maerke, utenOpdatering = false, notifikation
         {!utenOpdatering && <Opdatering />}
         {notifikationer && <Notifikationer liste={notifikationer} />}
         <span className="hidden lg:contents">
-          <ThemeToggle />
         </span>
         <form action={logUd} className="hidden lg:block">
           <button

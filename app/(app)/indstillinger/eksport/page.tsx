@@ -1,8 +1,10 @@
+import { kraevSuperAdmin } from "@/lib/auth";
 import { Download } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-export default function EksportSide() {
+export default async function EksportSide() {
+  await kraevSuperAdmin();
   return (
     <div className="max-w-3xl flex flex-col gap-5">
       <Card>

@@ -35,14 +35,19 @@ const FEJL: Record<string, string> = {
  *   ?fornyProdukt=<id>   forvælger fornyelse af alle kundens licenser under et produkt
  *   ?kontrakt=<id>       tilkøb på en SUB-nøgle: restpris frem til nøglens udløb
  *   ?opgrader=<id>       forvælger opgradering af den licenslinje
+ *   ?salg=<id>           tilbud ud fra en salgsmulighed: pakke og antal forvælges, og tilbuddet kobles på den
  *   ?type=tilbud|ordre
  */
 export default async function NyOrdre({
   searchParams,
 }: {
-  searchParams: Promise<{ kunde?: string; fejl?: string; forny?: string; fornyProdukt?: string; type?: string; kontrakt?: string; opgrader?: string }>;
+  searchParams: Promise<{ kunde?: string; fejl?: string; forny?: string; fornyProdukt?: string; type?: string; kontrakt?: string; opgrader?: string; salg?: string }>;
 }) {
-  const { kunde: kundeId, fejl, forny, fornyProdukt, type, kontrakt: kontraktId, opgrader } = await searchParams;
+  const { kunde: kundeId, fejl, forny, fornyProdukt, type, kontrakt: kontraktId, opgrader, salg: salgId } = await searchParams;
+  // Tilbud ud fra en salgsmulighed på samme kunde
+  const sag = salgId && kundeId
+    ? await db.deal.findFirst({ where: { id: salgId, companyId: kundeId }, select: { id: true, title: true, productId: true, seatDelta: true } })
+    : null;
   const nu = new Date();
   const fornyelse = !!(forny || fornyProdukt);
   const opgradering = !!opgrader;
@@ -141,19 +146,20 @@ export default async function NyOrdre({
     : "";
 
   const qs = (t: string) =>
-    `/ordrer/ny?type=${t}${kunde ? `&kunde=${kunde.id}` : ""}${forny ? `&forny=${forny}` : ""}${fornyProdukt ? `&fornyProdukt=${fornyProdukt}` : ""}${kontrakt ? `&kontrakt=${kontrakt.id}` : ""}${opgrader ? `&opgrader=${opgrader}` : ""}`;
+    `/ordrer/ny?type=${t}${kunde ? `&kunde=${kunde.id}` : ""}${sag ? `&salg=${sag.id}` : ""}${forny ? `&forny=${forny}` : ""}${fornyProdukt ? `&fornyProdukt=${fornyProdukt}` : ""}${kontrakt ? `&kontrakt=${kontrakt.id}` : ""}${opgrader ? `&opgrader=${opgrader}` : ""}`;
 
   return (
     <div className="flex flex-col gap-5 max-w-6xl">
       <div>
         <Link href={kunde ? `/kunder/${kunde.id}` : "/ordrer"} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-3.5 w-3.5" /> {kunde ? kunde.name : "Ordreliste"}
+          <ArrowLeft className="h-3.5 w-3.5" /> {kunde ? kunde.name : "Tilbud & ordrer"}
         </Link>
         <h1 className="mt-1.5 text-xl font-semibold flex items-center gap-2">
           <FileText className="h-5 w-5" /> {kind === "tilbud" ? "Nyt tilbud" : "Ny ordrebekræftelse"}
           {fornyelse && <Badge variant="info"><RefreshCw className="h-3 w-3 mr-1 inline" />Fornyelse</Badge>}
           {kontrakt && <Badge variant="info"><KeyRound className="h-3 w-3 mr-1 inline" />Tilkøb på {subNr(kontrakt.subNumber)}</Badge>}
           {opgradering && <Badge variant="info"><ArrowUpCircle className="h-3 w-3 mr-1 inline" />Opgradering</Badge>}
+          {sag && <Badge variant="info">Opportunity: {sag.title}</Badge>}
         </h1>
       </div>
 
@@ -175,6 +181,7 @@ export default async function NyOrdre({
 
       <form key={kunde?.id ?? "ingen"} action={opretOrdre} className="flex flex-col gap-5">
         <input type="hidden" name="kind" value={kind} />
+        {sag && <input type="hidden" name="dealId" value={sag.id} />}
         {kunde && <input type="hidden" name="companyId" value={kunde.id} />}
         {kontrakt && <input type="hidden" name="contractId" value={kontrakt.id} />}
 
@@ -386,7 +393,7 @@ export default async function NyOrdre({
                     const pris = perpetual ? listepris(p) : kl?.unitPriceMonth ?? listepris(p);
                     return (
                       <li key={p.id} className="px-5 py-3 grid grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_1fr_70px_100px_minmax(330px,1.4fr)] gap-x-3 gap-y-2 items-start">
-                        <input type="checkbox" name="vaelg" value={p.id} data-gruppe={g.id} aria-label={`Medtag ${p.name}`} className="mt-2 h-4 w-4 rounded border-input accent-[hsl(var(--primary))]" />
+                        <input type="checkbox" name="vaelg" value={p.id} data-gruppe={g.id} defaultChecked={sag?.productId === p.id} aria-label={`Medtag ${p.name}`} className="mt-2 h-4 w-4 rounded border-input accent-[hsl(var(--primary))]" />
                         <div className="min-w-0 pt-1">
                           <div className="text-sm font-medium flex flex-wrap items-center gap-2">
                             {p.name}
@@ -395,7 +402,7 @@ export default async function NyOrdre({
                           </div>
                           <div className="text-xs text-muted-foreground">{licensmodel(p.licenseModel).label} · {licensmodel(p.licenseModel).enhed}</div>
                         </div>
-                        <Input name={`antal_${p.id}`} type="number" min={1} defaultValue={1} aria-label="Antal" className="h-8 text-xs col-start-2 lg:col-start-auto" />
+                        <Input name={`antal_${p.id}`} type="number" min={1} defaultValue={sag?.productId === p.id && sag.seatDelta ? sag.seatDelta : 1} aria-label="Antal" className="h-8 text-xs col-start-2 lg:col-start-auto" />
                         <Input name={`pris_${p.id}`} inputMode="decimal" defaultValue={pris ?? ""} placeholder="pris" aria-label="Pris" className="h-8 text-xs col-start-2 lg:col-start-auto" />
                         <div className="col-start-2 lg:col-start-auto">
                           {perpetual ? (

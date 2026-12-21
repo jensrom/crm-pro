@@ -21,8 +21,8 @@ export type Tema = (typeof TEMAER)[number]["key"];
 export const TEMA_KIKS = "crmpro-tema";
 export const COVE_KIKS = "crmpro-cove";
 
-export const gyldigtTema = (v: string | null | undefined): Tema =>
-  v === "lys" || v === "moerk" || v === "cove" ? v : "cove";
+/** Cove er det eneste udseende — alle får samme brugerflade. De gamle valg ignoreres. */
+export const gyldigtTema = (_v?: string | null): Tema => "cove";
 
 /** Klasser på <html> for et tema. Cove bygger videre på de mørke farver. */
 export const temaKlasser = (t: Tema) => (t === "cove" ? "dark cove" : t === "moerk" ? "dark" : "");
