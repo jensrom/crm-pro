@@ -966,3 +966,14 @@ model RenewalCase {
   @@index([status, expiresAt])
   @@map("renewal_cases")
 }
+
+/// Notifikationer læst af en bruger. Selve notifikationerne beregnes løbende
+/// (lib/notifikationer.ts); her huskes kun, hvad brugeren har set.
+model NotifikationLaest {
+  userId String
+  noegle String
+  laestAt DateTime @default(now())
+
+  @@id([userId, noegle])
+  @@map("notifikationer_laest")
+}
