@@ -84,8 +84,9 @@ export async function hentNotifikationer(mig: Session): Promise<Notifikation[]> 
           take: 30,
         })
       : tom,
-    // Intern salg: ordrer der er sendt over og venter på bestilling
-    mig.ret.intern
+    // Intern salg: ordrer der er sendt over og venter på bestilling.
+    // Kun rollen Intern salg får den — admin/superadmin kan stadig se listen under Intern salg.
+    mig.role === "intern_salg"
       ? db.order.findMany({
           where: { internStatus: "pending" },
           select: { id: true, kind: true, number: true, internSentAt: true, recipientName: true },
