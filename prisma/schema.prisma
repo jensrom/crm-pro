@@ -434,6 +434,7 @@ model Deal {
   @@index([companyId])
   @@index([productId])
   @@map("deals")
+  orders Order[]
 }
 
 // ============================================================
@@ -839,6 +840,12 @@ model Order {
   acceptAttachmentId String?
   /// Link til Opportunity i Salesforce
   salesforceUrl String?
+  /// Salgsmuligheden tilbuddet er lavet ud fra (Opret tilbud på en kvalificeret opportunity)
+  dealId           String?
+  deal             Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  /// Kun tilbud: hvornår tilbuddet er sendt til kunden, og af hvem. Tom = ikke sendt.
+  sentToCustomerAt DateTime?
+  sentToCustomerBy String?
 
   // --- Intern salg: bestilling hos leverandøren efter kundens godkendelse ---
   /// null = ikke sendt til intern | pending | bestilt | afventer | klar | afsluttet (se lib/intern.ts)

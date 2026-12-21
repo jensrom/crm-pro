@@ -69,9 +69,14 @@ export async function opretOrdre(formData: FormData) {
   const kind = formData.get("kind") === "tilbud" ? "tilbud" : "ordre";
   const companyId = tekst(formData.get("companyId"));
   const contractId = tekst(formData.get("contractId"));
-  const tilbage = `/ordrer/ny?type=${kind}${companyId ? `&kunde=${companyId}` : ""}${contractId ? `&kontrakt=${contractId}` : ""}`;
+  const dealIdRaa = tekst(formData.get("dealId"));
+  const tilbage = `/ordrer/ny?type=${kind}${companyId ? `&kunde=${companyId}` : ""}${contractId ? `&kontrakt=${contractId}` : ""}${dealIdRaa ? `&salg=${dealIdRaa}` : ""}`;
 
   const kunde = companyId ? await db.company.findUnique({ where: { id: companyId } }) : null;
+  // Kun en salgsmulighed på samme kunde kan kobles på
+  const sag = dealIdRaa && kunde
+    ? await db.deal.findFirst({ where: { id: dealIdRaa, companyId: kunde.id }, select: { id: true, title: true, stage: true, companyId: true } })
+    : null;
   const recipientName = tekst(formData.get("recipientName")) ?? kunde?.name ?? null;
   if (!recipientName) redirect(`${tilbage}&fejl=modtager`);
   const salesforceUrl = salesforceLink(formData.get("salesforceUrl"));
@@ -261,10 +266,20 @@ export async function opretOrdre(formData: FormData) {
       senderProfileId: tekst(formData.get("senderProfileId")),
       contractId: kontrakt?.id ?? null,
       salesforceUrl,
+      dealId: sag?.id ?? null,
       createdBy: mig.initials,
       lines: { create: linjer },
     },
   }));
+
+  // Tilbud ud fra en salgsmulighed: salgsmuligheden flytter til "Tilbud sendt"
+  if (sag && kind === "tilbud" && (sag.stage === "ny" || sag.stage === "kvalificeret")) {
+    await db.deal.update({ where: { id: sag.id }, data: { stage: "tilbud", stageChangedAt: new Date() } });
+    await db.logEntry.create({
+      data: { companyId: sag.companyId, kind: "salg", content: `${sag.title}: ${dokNr(ordre)} oprettet → Tilbud sendt (afventer at blive sendt til kunden)`, author: mig.initials },
+    });
+    revalidatePath("/opportunities");
+  }
 
   if (kunde) {
     if (kind === "ordre" && formData.get("opdater") === "1") await anvendOrdrePaaKunde(ordre.id, mig.initials);
@@ -432,4 +447,27 @@ export async function sletOrdre(id: string) {
   revalidatePath("/ordrer");
   if (o.companyId) revalidatePath(`/kunder/${o.companyId}`);
   redirect("/ordrer?besked=slettet");
+}
+
+/**
+ * Marker et tilbud som sendt (eller ikke sendt) til kunden. Først når det er
+ * sendt, kan salgsmuligheden gå videre til Forhandling eller vundet.
+ */
+export async function markerTilbudSendt(tilbudId: string, sendt: boolean) {
+  const mig = await kraevSkriv("salg");
+  const t = await db.order.findUnique({ where: { id: tilbudId }, select: { id: true, kind: true, number: true, companyId: true, dealId: true } });
+  if (!t || t.kind !== "tilbud") return;
+  await db.order.update({
+    where: { id: t.id },
+    data: sendt ? { sentToCustomerAt: new Date(), sentToCustomerBy: mig.initials } : { sentToCustomerAt: null, sentToCustomerBy: null },
+  });
+  if (t.companyId) {
+    await db.logEntry.create({
+      data: { companyId: t.companyId, kind: "salg", content: `${dokNr(t)} ${sendt ? "markeret sendt til kunden" : "markeret ikke sendt"}`, author: mig.initials },
+    });
+    revalidatePath(`/kunder/${t.companyId}`);
+  }
+  revalidatePath("/ordrer");
+  revalidatePath(`/ordrer/${t.id}`);
+  revalidatePath("/", "layout");
 }

@@ -65,8 +65,13 @@ export async function opretSag(formData: FormData) {
 export async function flytStadie(id: string, stadie: string) {
   const mig = await kraevSkriv("salg");
   if (!STADIER.some((s) => s.key === stadie)) return;
-  const foer = await db.deal.findUnique({ where: { id } });
+  const foer = await db.deal.findUnique({
+    where: { id },
+    include: { orders: { where: { kind: "tilbud", status: { not: "afvist" } }, select: { sentToCustomerAt: true } } },
+  });
   if (!foer || foer.stage === stadie) return;
+  // Et tilbud der ikke er sendt til kunden, låser salgsmuligheden i "Tilbud sendt"
+  if (foer.stage === "tilbud" && (stadie === "forhandling" || stadie === "vundet") && foer.orders.length > 0 && !foer.orders.some((o) => o.sentToCustomerAt)) return;
 
   const afsluttet = erAfsluttet(stadie);
   // Rør kun sandsynligheden hvis den stadig står på standarden for det gamle

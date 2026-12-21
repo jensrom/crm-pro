@@ -15,7 +15,8 @@ import { dagTekst, isoDag } from "@/lib/perioder";
 import { ordreTotal } from "@/lib/ordre-pdf";
 import { InternKort } from "@/components/ordrer/InternKort";
 import { findInternStatus } from "@/lib/intern";
-import { anvendOrdre, gemSalesforceLink, godkendTilbud, skiftTilbudsstatus, sletOrdre, tilbudTilOrdre } from "@/app/actions/ordrer";
+import { anvendOrdre, gemSalesforceLink, godkendTilbud, markerTilbudSendt, skiftTilbudsstatus, sletOrdre, tilbudTilOrdre } from "@/app/actions/ordrer";
+import { cn } from "@/lib/utils";
 
 const FEJL: Record<string, string> = {
   salesforce: "Salesforce-linket skal være en fuld adresse, der starter med https://",
@@ -35,6 +36,7 @@ export default async function OrdreSide({ params, searchParams }: { params: Prom
         lines: { orderBy: { sortOrder: "asc" } },
         company: { select: { id: true, name: true } },
         contract: { select: { id: true, subNumber: true, name: true } },
+        deal: { select: { id: true, title: true, companyId: true } },
       },
     }),
     hentSession(),
@@ -82,6 +84,43 @@ export default async function OrdreSide({ params, searchParams }: { params: Prom
             {kilde && <> · lavet ud fra <Link href={`/ordrer/${kilde.id}`} className="text-primary hover:underline">{dokNr(kilde)}</Link></>}
             {afledte.map((a) => <span key={a.id}> · ordre <Link href={`/ordrer/${a.id}`} className="text-primary hover:underline">{dokNr(a)}</Link></span>)}
           </p>
+          {erTilbud && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-3">
+              {/* Sendt til kunden: tydeligt valg på alle tilbud */}
+              <div className="spor inline-flex p-1 rounded-full gap-1" role="radiogroup" aria-label="Sendt til kunden">
+                {[
+                  { sendt: false, label: "Ikke sendt" },
+                  { sendt: true, label: "Sendt til kunden" },
+                ].map((v) => {
+                  const on = !!o.sentToCustomerAt === v.sendt;
+                  return (
+                    <form key={v.label} action={markerTilbudSendt.bind(null, o.id, v.sendt)}>
+                      <button
+                        type="submit"
+                        role="radio"
+                        aria-checked={on}
+                        disabled={!skriv || on}
+                        className={cn(
+                          "pille px-3.5 py-1.5 text-xs rounded-full transition-colors disabled:cursor-default",
+                          on ? (v.sendt ? "bg-success/25 text-success font-semibold" : "bg-warning/25 text-warning font-semibold") : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {v.label}
+                      </button>
+                    </form>
+                  );
+                })}
+              </div>
+              {o.sentToCustomerAt && (
+                <span className="text-xs text-muted-foreground">
+                  Sendt {dato(o.sentToCustomerAt)}{o.sentToCustomerBy ? ` af ${o.sentToCustomerBy}` : ""}
+                </span>
+              )}
+              {o.deal && (
+                <Link href={`/kunder/${o.deal.companyId}?fane=salg`} className="text-xs text-primary hover:underline">Opportunity: {o.deal.title}</Link>
+              )}
+            </div>
+          )}
           {(o.contract || o.salesforceUrl || acceptFil) && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {o.contract && o.company && (

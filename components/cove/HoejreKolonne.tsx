@@ -129,7 +129,8 @@ function AarsmaalKort({ a, kanJustere }: { a: Aarsmaal; kanJustere: boolean }) {
 // ------------------------------------------------------------------
 
 const dage = (fra: Date, til: Date) => Math.round((til.getTime() - fra.getTime()) / 86_400_000);
-const siden = (iso: string) => {
+const siden = (iso: string | null) => {
+  if (!iso) return "ikke sendt endnu";
   const d = dage(new Date(iso), new Date());
   return d <= 0 ? "sendt i dag" : d === 1 ? "sendt i går" : `sendt for ${d} dage siden`;
 };
@@ -163,7 +164,8 @@ function SignaturRaekke({ r, kanPaaminde }: { r: Signaturer["raekker"][number]; 
   const til = r.gyldigTil ? new Date(r.gyldigTil) : null;
   const udloebet = til ? til < nu : false;
   // Fremdrift: hvor langt tilbuddets gyldighed er brugt
-  const fremdrift = til ? Math.min(1, Math.max(0, dage(new Date(r.sendt), nu) / Math.max(1, dage(new Date(r.sendt), til)))) : 0.5;
+  const fra = new Date(r.sendt ?? r.oprettet);
+  const fremdrift = til ? Math.min(1, Math.max(0, dage(fra, nu) / Math.max(1, dage(fra, til)))) : 0.5;
 
   function paamind() {
     if (r.mail) {

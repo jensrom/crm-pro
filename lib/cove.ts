@@ -57,7 +57,7 @@ export async function hentSignaturer() {
       take: 4,
       select: {
         id: true, kind: true, number: true, orderDate: true, validUntil: true, recipientName: true, recipientEmail: true,
-        recipientAttn: true, companyId: true,
+        recipientAttn: true, companyId: true, sentToCustomerAt: true,
       },
     }),
   ]);
@@ -70,7 +70,9 @@ export async function hentSignaturer() {
       attn: t.recipientAttn,
       mail: t.recipientEmail,
       companyId: t.companyId,
-      sendt: t.orderDate.toISOString(),
+      // Tælleren går fra den dag tilbuddet blev sendt; ikke sendt = null
+      sendt: t.sentToCustomerAt?.toISOString() ?? null,
+      oprettet: t.orderDate.toISOString(),
       gyldigTil: t.validUntil?.toISOString() ?? null,
     })),
   };
