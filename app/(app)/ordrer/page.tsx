@@ -142,7 +142,7 @@ export default async function OrdrelisteSide({
                     const opgradering = o.lines.some((l) => l.lineKind === "opgradering");
                     const udloebet = erTilbud && o.validUntil != null && o.validUntil < nu;
                     return (
-                      <tr key={o.id} className="border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors">
+                      <tr key={o.id} className={cn("border-b border-border/60 last:border-0 hover:brightness-110 transition-colors", erTilbud ? "raekke-tilbud" : "raekke-ordre")}>
                         <td className="px-5 py-2.5 font-medium tabular whitespace-nowrap">
                           <Link href={`/ordrer/${o.id}`} className="hover:text-primary">{dokNr(o)}</Link>
                         </td>

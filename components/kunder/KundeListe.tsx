@@ -162,7 +162,7 @@ export function KundeListe({ raekker, initialHotKun = false, inaktive = false }:
             {synlige.map((r) => {
               const p = r.priority ? PRIORITET[r.priority] : null;
               return (
-                <tr key={r.id} className="border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors">
+                <tr key={r.id} className="border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors">
                   <td className="px-3 py-2.5 whitespace-nowrap">
                     <Link href={`/kunder/${r.id}`} className="font-medium hover:text-primary inline-flex items-center gap-1.5" title={`${r.nummer}${r.afdeling ? ` · ${r.afdeling}` : ""}`}>
                       {r.name}

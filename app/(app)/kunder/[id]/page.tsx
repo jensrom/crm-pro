@@ -642,7 +642,7 @@ export default async function KundeSide({
                     const perpetual = c.licenseModel === "perpetual";
                     const vaerdi = c.unitPrice == null ? null : c.quantity * c.unitPrice * (perpetual ? 1 : 12);
                     return (
-                      <li key={c.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45" title={[c.note, c.unitPrice != null ? `${kroner(c.unitPrice)} ${licensmodel(c.licenseModel).enhed}` : null].filter(Boolean).join(" · ") || undefined}>
+                      <li key={c.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe" title={[c.note, c.unitPrice != null ? `${kroner(c.unitPrice)} ${licensmodel(c.licenseModel).enhed}` : null].filter(Boolean).join(" · ") || undefined}>
                         {c.quantity > 0
                           ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
                           : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}
@@ -713,7 +713,7 @@ export default async function KundeSide({
                     const perpetual = c.licenseModel === "perpetual";
                     const vaerdi = c.unitPrice == null ? null : c.quantity * c.unitPrice * (perpetual ? 1 : 12);
                     return (
-                      <li key={c.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45" title={[c.note, c.unitPrice != null ? `${kroner(c.unitPrice)} ${licensmodel(c.licenseModel).enhed}` : null].filter(Boolean).join(" · ") || undefined}>
+                      <li key={c.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe" title={[c.note, c.unitPrice != null ? `${kroner(c.unitPrice)} ${licensmodel(c.licenseModel).enhed}` : null].filter(Boolean).join(" · ") || undefined}>
                         {c.quantity > 0
                           ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
                           : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}
@@ -769,7 +769,7 @@ export default async function KundeSide({
                     {kunde.contacts.map((c) => {
                       const rolle = [c.title, label(BESLUTNINGSROLLER, c.decisionRole ?? "")].filter((x) => x && x !== "Ikke angivet").join(" · ");
                       return (
-                      <li key={c.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45">
+                      <li key={c.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe">
                         <span className="font-medium whitespace-nowrap">{c.firstName} {c.lastName}</span>
                         {c.isPrimary && <Badge variant="info">Primær</Badge>}
                         <span className="text-xs text-muted-foreground truncate min-w-0 flex-1">{rolle}</span>

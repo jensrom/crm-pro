@@ -43,6 +43,35 @@ export default async function LeadsSide() {
 
   return (
     <div className="max-w-[1300px] flex flex-col gap-5">
+      {/* Nyt lead står øverst — det er sidens vigtigste handling */}
+      {kanLead && (
+      <Card className="border border-primary/40">
+        <CardHeader title="Nyt lead" description="Kun titel og kunde er påkrævet. Resten kan udfyldes, når du kvalificerer." />
+        <CardBody>
+          <form action={opretSag} className="grid sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+            <input type="hidden" name="stage" value="ny" />
+            <div className="sm:col-span-2">
+              <Label htmlFor="lc">Kunde</Label>
+              <Select id="lc" name="companyId" required defaultValue="">
+                <option value="" disabled>Vælg kunde…</option>
+                {kunder.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+              </Select>
+            </div>
+            <div className="sm:col-span-2 lg:col-span-4"><Label htmlFor="lt">Hvad drejer det sig om?</Label><Input id="lt" name="title" required placeholder="fx Spurgte til flere brugere på lageret" /></div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="lp">Pakke</Label>
+              <Select id="lp" name="productId" defaultValue="">
+                <option value="">Ingen</option>
+                <LicensOptions grupper={grupper} />
+              </Select>
+            </div>
+            <div><Label htmlFor="ll">Licenser</Label><Input id="ll" name="seatDelta" type="number" min={0} /></div>
+            <div className="sm:col-span-2 lg:col-span-2"><Label htmlFor="ln">Næste skridt</Label><Input id="ln" name="nextStep" placeholder="fx Ring til driftschef" /></div>
+            <div className="flex justify-end"><Button type="submit"><Plus className="h-3.5 w-3.5" /> Opret lead</Button></div>
+          </form>
+        </CardBody>
+      </Card>
+      )}
       <div className="kpi-grid grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Åbne leads" value={tal(leads.length)} sub={`på ${tal(new Set(leads.map((l) => l.companyId)).size)} kunder`} />
         <StatCard label="Mulig årsværdi" value={samlet > 0 ? kroner(samlet) : "–"} sub="hvis alle blev til noget" />
@@ -78,7 +107,7 @@ export default async function LeadsSide() {
                     const alder = dageSiden(d.createdAt, nu) ?? 0;
                     const v = sagsVaerdi(d);
                     return (
-                      <tr key={d.id} className="border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors">
+                      <tr key={d.id} className="border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors">
                         <td className="px-5 py-2.5 whitespace-nowrap">
                           <Link href={`/kunder/${d.company.id}?fane=salg`} className="font-medium hover:text-primary">{d.company.name}</Link>
                         </td>
@@ -120,34 +149,6 @@ export default async function LeadsSide() {
         </CardBody>
       </Card>
 
-      {kanLead && (
-      <Card>
-        <CardHeader title="Nyt lead" description="Kun titel og kunde er påkrævet. Resten kan udfyldes, når du kvalificerer." />
-        <CardBody>
-          <form action={opretSag} className="grid sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
-            <input type="hidden" name="stage" value="ny" />
-            <div className="sm:col-span-2">
-              <Label htmlFor="lc">Kunde</Label>
-              <Select id="lc" name="companyId" required defaultValue="">
-                <option value="" disabled>Vælg kunde…</option>
-                {kunder.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-              </Select>
-            </div>
-            <div className="sm:col-span-2 lg:col-span-4"><Label htmlFor="lt">Hvad drejer det sig om?</Label><Input id="lt" name="title" required placeholder="fx Spurgte til flere brugere på lageret" /></div>
-            <div className="sm:col-span-2">
-              <Label htmlFor="lp">Pakke</Label>
-              <Select id="lp" name="productId" defaultValue="">
-                <option value="">Ingen</option>
-                <LicensOptions grupper={grupper} />
-              </Select>
-            </div>
-            <div><Label htmlFor="ll">Licenser</Label><Input id="ll" name="seatDelta" type="number" min={0} /></div>
-            <div className="sm:col-span-2 lg:col-span-2"><Label htmlFor="ln">Næste skridt</Label><Input id="ln" name="nextStep" placeholder="fx Ring til driftschef" /></div>
-            <div className="flex justify-end"><Button type="submit"><Plus className="h-3.5 w-3.5" /> Opret lead</Button></div>
-          </form>
-        </CardBody>
-      </Card>
-      )}
     </div>
   );
 }

@@ -264,7 +264,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </thead>
               <tbody>
                 {[...kunder].sort((a, b) => b.n.seats - a.n.seats).slice(0, 12).map((k) => (
-                  <tr key={k.id} className="border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors">
+                  <tr key={k.id} className="border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors">
                     <td className="px-5 py-2.5 whitespace-nowrap">
                       <Link href={`/kunder/${k.id}`} className="font-medium hover:text-primary">{k.name}</Link>
                     </td>
