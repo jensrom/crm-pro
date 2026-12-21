@@ -91,7 +91,6 @@ export default async function NyKunde({ searchParams }: { searchParams: Promise<
                 <option>Norge</option>
               </Select>
             </div>
-            <div><Label htmlFor="accountId" hint="skal være unikt">Idus konto-id</Label><Input id="accountId" name="accountId" /></div>
             <div><Label htmlFor="email">Mail</Label><Input id="email" name="email" type="email" /></div>
             <div><Label htmlFor="phone">Telefon</Label><Input id="phone" name="phone" defaultValue={kilde?.phone ?? ""} /></div>
             <div className="sm:col-span-2"><Label htmlFor="website">Website</Label><Input id="website" name="website" defaultValue={kilde?.website ?? ""} /></div>

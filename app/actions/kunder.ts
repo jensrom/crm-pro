@@ -59,7 +59,6 @@ export async function opretKunde(formData: FormData) {
           phone: f.tekst("phone"),
           email: f.tekst("email"),
           website: webadresse(f.tekst("website")),
-          accountId: f.tekst("accountId"),
           notes: f.tekst("notes"),
           updatedBy: mig.initials,
         },
@@ -126,6 +125,7 @@ export async function gemLicenslinje(kundeId: string, formData: FormData) {
     unitPriceMonth: f.tal("unitPriceMonth"),
     billingInterval: f.valg("billingInterval", FAKTURERING, "annual"),
     notes: f.tekst("notes"),
+    ...(f.har("accountId") ? { accountId: f.tekst("accountId")?.slice(0, 60) ?? null } : {}),
     ...(productId ? { productId } : {}),
     ...(f.dato("startDate") ? { startDate: f.dato("startDate")! } : {}),
     ...(f.har("endDate") ? { endDate: f.dato("endDate") } : {}),
@@ -175,6 +175,7 @@ export async function gemLicensdata(kundeId: string, linjeId: string, formData: 
     where: { id: linje.id },
     data: {
       licenseKeys: kort("licenseKeys", 10_000),
+      accountId: kort("accountId", 60),
       subscriberName: kort("subscriberName"),
       // Kun en af kundens egne kontakter
       contactId: (await kontaktPaaKunde(kundeId, f.tekst("contactId"))),

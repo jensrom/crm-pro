@@ -45,6 +45,7 @@ model Company {
   notes     String?
 
   // --- Felter fra Idus Online-portalen ---
+  /// Gammelt konto-id på kunden. Nye sættes på produktet (CustomerProduct.accountId).
   accountId     String? @unique // Idus konto-id
   subdomain     String?
   runningStatus String?
@@ -342,6 +343,8 @@ model CustomerProduct {
   isActive        Boolean   @default(true)
 
   // --- Licensnøgle og aftaledata (kortet "Licensnøgle & aftale" på produktet) ---
+  /// Idus konto-id for produktet. Tom = kundens gamle konto-id (fra før det lå på produktet).
+  accountId        String?
   /// Kundens nøgler/koder som fri tekst, fx IdusKey, Customer ID og password
   licenseKeys      String?
   /// "Navn på abonnent" — hvis abonnementet står i et andet navn end kunden

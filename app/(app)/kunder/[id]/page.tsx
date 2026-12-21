@@ -257,6 +257,9 @@ export default async function KundeSide({
   };
 
 
+  // Idus konto-id ligger på produkterne; kundens gamle konto-id gælder, hvor et produkt ikke har sit eget
+  const kontoIder = [...new Set(kunde.customerProducts.filter((l) => l.isActive).map((l) => l.accountId ?? kunde.accountId).filter((x): x is string => !!x))];
+
   return (
     <div className="flex flex-col gap-5 max-w-[1300px]">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -288,7 +291,7 @@ export default async function KundeSide({
             <span>·</span>
             <span>{kunde.country}</span>
             {kunde.industry && <><span>·</span><span>{kunde.industry}</span></>}
-            {kunde.accountId && <><span>·</span><span className="tabular">Konto {kunde.accountId}</span></>}
+            {kontoIder.length > 0 && <><span>·</span><span className="tabular">Konto {kontoIder.join(", ")}</span></>}
             {prio && <Badge variant={prio.variant}>Prioritet: {prio.label}</Badge>}
           </div>
           {kunde.customerStatusNote && (
@@ -491,7 +494,11 @@ export default async function KundeSide({
                   </div>
                   <div><Label htmlFor="ns">Tildelte</Label><Input id="ns" name="seats" type="number" min={0} defaultValue={1} /></div>
                   <div><Label htmlFor="na">Aktive</Label><Input id="na" name="activeSeats" type="number" min={0} defaultValue={0} /></div>
-                  <div className="col-span-2 sm:col-span-4 flex justify-end"><Button size="sm" type="submit">Tilføj</Button></div>
+                  <div className="col-span-2">
+                    <Label htmlFor="nkonto" hint="kan også sættes senere på produktet">Idus konto-id</Label>
+                    <Input id="nkonto" name="accountId" maxLength={60} defaultValue={kunde.accountId ?? ""} className="font-mono" />
+                  </div>
+                  <div className="col-span-2 flex items-end justify-end"><Button size="sm" type="submit">Tilføj</Button></div>
                 </form>
               </details>
               </div>
@@ -574,6 +581,7 @@ export default async function KundeSide({
                   return o?.salesforceUrl ? { nr: dokNr(o), url: o.salesforceUrl } : null;
                 })()}
                 kundenavn={kunde.name}
+                kundensKonto={kunde.accountId}
                 aftaletyper={aftaletyper}
               />
 

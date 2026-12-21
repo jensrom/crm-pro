@@ -22,6 +22,7 @@ import { gemLicensdata } from "@/app/actions/kunder";
 type Linje = AftaleLinje & {
   id: string;
   licenseKeys: string | null;
+  accountId: string | null;
   subscriberName: string | null;
   contactId: string | null;
   agreementNumber: string | null;
@@ -52,6 +53,7 @@ export function Licensdata({
   skrive,
   kontakter,
   kundenavn,
+  kundensKonto,
   aftaletyper,
   salesforce,
 }: {
@@ -61,6 +63,8 @@ export function Licensdata({
   skrive: boolean;
   kontakter: Kontakt[];
   kundenavn: string;
+  /** Kundens gamle konto-id — gælder, når produktet ikke har sit eget */
+  kundensKonto: string | null;
   aftaletyper: string[];
   /** Ordre på aftalen med Salesforce-link */
   salesforce: { nr: string; url: string } | null;
@@ -104,6 +108,10 @@ export function Licensdata({
               )}
               <div><Label htmlFor="ld-lf" hint="tom = følger aftalen">Lev. aftale fra</Label><Input id="ld-lf" name="supplierStart" type="date" defaultValue={isoDato(l.supplierStart ?? null)} /></div>
               <div><Label htmlFor="ld-lt">Lev. aftale til</Label><Input id="ld-lt" name="supplierEnd" type="date" defaultValue={isoDato(l.supplierEnd ?? null)} /></div>
+              <div className="col-span-2">
+                <Label htmlFor="ld-konto" hint={kundensKonto ? "tom = kundens konto-id" : undefined}>Idus konto-id</Label>
+                <Input id="ld-konto" name="accountId" maxLength={60} defaultValue={l.accountId ?? ""} placeholder={kundensKonto ?? ""} className="font-mono" />
+              </div>
               <div className="col-span-2"><Label htmlFor="ld-navn" hint="tom = kundens navn">Navn på abonnent</Label><Input id="ld-navn" name="subscriberName" defaultValue={l.subscriberName ?? ""} placeholder={kundenavn} /></div>
               <div className="col-span-2">
                 <Label htmlFor="ld-kp">Kontaktperson</Label>
@@ -151,6 +159,8 @@ export function Licensdata({
   const raekker: { k: string; v: React.ReactNode; kilde?: string; mono?: string }[] = [];
   if (aftale) raekker.push({ k: "Aftale dato", v: periode(aftale), kilde: perpetual ? undefined : "abonnementets periode" });
   if (lev) raekker.push({ k: "Lev. aftale dato", v: periode(lev), kilde: lev.egen ? "egen dato" : "følger aftalen" });
+  const konto = l.accountId ?? kundensKonto;
+  if (konto) raekker.push({ k: "Idus konto-id", v: konto, kilde: l.accountId ? undefined : "kundens konto-id", mono: konto });
   raekker.push({ k: "Navn på abonnent", v: l.subscriberName ?? kundenavn, kilde: l.subscriberName ? undefined : "kundens navn" });
   if (kontakt) raekker.push({ k: "Kontaktperson", v: kontakt.navn + (kontakt.phone ? ` · ${kontakt.phone}` : "") });
   if (l.agreementNumber) raekker.push({ k: "Abonnementsnr.", v: l.agreementNumber, mono: l.agreementNumber });
