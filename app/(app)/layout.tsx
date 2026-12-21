@@ -14,6 +14,8 @@ import { anvendPlanlagtePriser } from "@/lib/katalog";
 import { gyldigBaggrund, gyldigStyrke, moensterCss } from "@/lib/baggrunde";
 import { COVE_KIKS, TEMA_KIKS, gyldigtTema, laesCoveValg } from "@/lib/tema";
 import { hentAarsmaal, hentSidebjaelke, hentSignaturer } from "@/lib/cove";
+import { hentInaktivForslag } from "@/lib/inaktive";
+import { InaktivForslagDialog } from "@/components/kunder/InaktivForslag";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Prisændringer med en dato der nu er nået, lægges over på licenserne.
@@ -31,6 +33,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     hentIndstillinger(),
     db.company.count({ where: { isActive: true, isHot: true } }),
   ]);
+  // Kunder uden aktive produkter: en admin bliver spurgt, om de skal sættes inaktive
+  const inaktivForslag = bruger.erAdmin ? await hentInaktivForslag().catch(() => []) : [];
+  const forslag = inaktivForslag.length > 0 && <InaktivForslagDialog forslag={inaktivForslag} />;
   const brand = { subtitle: i.brandSubtitle, markText: i.brandMarkText, logo: i.brandLogo };
   const omraader = { salg: kanLaese(bruger.ret.salg) };
   const indhold = <SletRetProvider admin={bruger.erAdmin} superadmin={bruger.erSuperAdmin}>{children}</SletRetProvider>;
@@ -69,6 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {indhold}
         </CoveSkal>
         <RulTilAktiv />
+        {forslag}
       </>
     );
   }
@@ -93,6 +99,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <RulTilAktiv />
       {mobilNav}
+      {forslag}
     </div>
   );
 }

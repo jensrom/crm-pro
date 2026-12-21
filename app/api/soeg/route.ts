@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const salg = kanLaese(mig.ret.salg);
 
   const [kunder, kontakter, sager, ordrer] = await Promise.all([
-    db.company.findMany({ where: { isActive: true, OR: [{ name: i }, { city: i }] }, take: 6, orderBy: { name: "asc" }, select: { id: true, name: true, city: true } }),
+    db.company.findMany({ where: { OR: [{ name: i }, { city: i }] }, take: 6, orderBy: [{ isActive: "desc" }, { name: "asc" }], select: { id: true, name: true, city: true, isActive: true } }),
     db.contact.findMany({
       where: { isActive: true, OR: [{ firstName: i }, { lastName: i }, { email: i }] },
       take: 6,
@@ -40,7 +40,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     resultater: [
-      ...kunder.map((k) => ({ type: "Kunde", titel: k.name, under: k.city ?? "", href: `/kunder/${k.id}` })),
+      ...kunder.map((k) => ({ type: "Kunde", titel: k.name, under: [k.isActive ? null : "Inaktiv", k.city].filter(Boolean).join(" · "), href: `/kunder/${k.id}` })),
       ...kontakter.map((c) => ({
         type: "Kontakt",
         titel: `${c.firstName} ${c.lastName}`.trim(),

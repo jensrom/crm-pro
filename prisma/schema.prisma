@@ -22,7 +22,15 @@ model Company {
   name     String
   /// Afdeling — samme firma kan være flere kunder (fx hver sin faktureringsafdeling)
   department String?
+  /// Aktiv kunde. Sættes inaktiv af en admin, når kunden ikke længere har aktive
+  /// produkter. Bliver automatisk aktiv igen ved ny ordre, kontrakt eller produkt.
   isActive Boolean @default(true)
+  /// Hvornår kunden blev sat inaktiv, og af hvem
+  inactiveSince DateTime?
+  inactiveBy    String?
+  /// Admin har svaret "behold aktiv" på forslaget om at sætte kunden inaktiv.
+  /// Nulstilles når kunden får et produkt igen, så der spørges forfra næste gang.
+  inactiveAskDismissedAt DateTime?
 
   // --- Stamdata ---
   orgNumber String? // CVR-nummer
