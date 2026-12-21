@@ -7,7 +7,6 @@ import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
 import { hentLogSkabeloner } from "@/lib/logskabeloner";
 import { FLETTEFELTER, STANDARD_EMNE, STANDARD_TEKST, hentFornyelsesmail } from "@/lib/fornyelser";
 import { gemFornyelsesmail } from "@/app/actions/fornyelser";
-import { gemAarsmaal } from "@/app/actions/indstillinger";
 import { hentAarsmaal } from "@/lib/cove";
 import { kortBeloeb } from "@/lib/format";
 import { flytLogSkabelon, gemLogSkabelon, opretLogSkabelon, sletLogSkabelon } from "@/app/actions/logskabeloner";
@@ -23,20 +22,9 @@ export default async function SalgsIndstillinger({ searchParams }: { searchParam
   return (
     <div className="max-w-3xl flex flex-col gap-5">
       <Card id="aarsmaal" className="scroll-mt-6">
-        <CardHeader
-          title="Årsmål"
-          description={`Målet for den samlede årlige licensværdi. Måleren i højre kolonne viser, hvor langt I er. I dag: ${kortBeloeb(aar.nu)}.`}
-        />
-        <CardBody>
-          <form action={gemAarsmaal} className="flex flex-wrap items-end gap-3">
-            <div className="w-56">
-              <Label htmlFor="maal">Mål i kr. pr. år</Label>
-              <Input id="maal" name="maal" inputMode="numeric" defaultValue={aar.maal ? String(Math.round(aar.maal)) : ""} placeholder="fx 2.000.000" />
-            </div>
-            <Button size="sm" type="submit">Gem</Button>
-            {gemt === "aarsmaal" && <p className="text-sm text-success pb-2">Årsmålet er gemt.</p>}
-          </form>
-          <p className="text-xs text-muted-foreground mt-2">Lad feltet stå tomt for at fjerne målet.</p>
+        <CardBody className="text-sm flex flex-wrap items-center justify-between gap-3">
+          <span><span className="font-medium">Årsmålet</span> sættes pr. produkt i Kataloget. Målene lægges sammen til det samlede årsmål. I dag: {kortBeloeb(aar.nu)}{aar.maal ? ` af ${kortBeloeb(aar.maal)}` : ""}.</span>
+          <a href="/indstillinger/katalog" className="text-primary hover:underline text-sm">Til Kataloget</a>
         </CardBody>
       </Card>
 

@@ -193,12 +193,3 @@ export async function sletAfsenderprofil(id: string) {
   redirect(`${DOK}?besked=profil-slettet#profiler`);
 }
 
-/** Indstillinger → Salg → Årsmål: målet for samlet årsværdi, som Cove-gaugen måler imod. Tomt felt fjerner målet. */
-export async function gemAarsmaal(formData: FormData) {
-  const mig = await kraevOpsaetning();
-  const maal = tal(formData.get("maal"));
-  const data = { revenueTarget: maal != null && maal > 0 ? Math.round(maal) : null, updatedBy: mig.initials };
-  await db.settings.upsert({ where: { id: "singleton" }, update: data, create: { id: "singleton", ...data } });
-  revalidatePath("/", "layout");
-  redirect("/indstillinger/salg?gemt=aarsmaal#aarsmaal");
-}

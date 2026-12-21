@@ -322,6 +322,10 @@ function ProduktRediger({ familie }: { familie: Familie }) {
           <form action={gemProduktFamilie.bind(null, familie.id)} className="grid sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2"><Label htmlFor="pn" hint="vises i menuen, på kunderne og på tilbud">Produktnavn</Label><Input id="pn" name="name" defaultValue={familie.name} required /></div>
             <div><Label htmlFor="es">Sortering</Label><Input id="es" name="sortOrder" type="number" defaultValue={familie.sortOrder} /></div>
+            <div>
+              <Label htmlFor="em" hint="kr. pr. år · tom = intet mål">Årsmål</Label>
+              <Input id="em" name="annualTarget" inputMode="numeric" defaultValue={familie.annualTarget != null ? String(Math.round(familie.annualTarget)) : ""} placeholder="fx 600.000" />
+            </div>
             <div className="sm:col-span-2"><Label htmlFor="ed">Beskrivelse</Label><Textarea id="ed" name="description" defaultValue={familie.description ?? ""} className="min-h-[70px]" /></div>
             <div className="sm:col-span-2">
               <Label htmlFor="ec">Kommercielle betingelser — én pr. linje, fx &quot;Betaling: 14 dage netto.&quot;</Label>

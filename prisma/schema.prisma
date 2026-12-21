@@ -178,6 +178,9 @@ model ProductFamily {
   generalTerms    String?
   sortOrder   Int     @default(0)
   isActive    Boolean @default(true)
+  /// Årsmål for produktet i kr. pr. år (samlet licensværdi). Tom = intet mål.
+  /// Målene lægges sammen til det samlede årsmål i højre kolonne.
+  annualTarget Float?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

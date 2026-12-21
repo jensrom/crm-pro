@@ -83,6 +83,10 @@ export async function gemProduktFamilie(id: string, formData: FormData) {
       commercialTerms: tekst(formData.get("commercialTerms")),
       generalTerms: tekst(formData.get("generalTerms")),
       sortOrder: Math.round(tal(formData.get("sortOrder")) ?? 0),
+      annualTarget: (() => {
+        const v = tal(formData.get("annualTarget"));
+        return v != null && v > 0 ? Math.round(v) : null;
+      })(),
       isActive: formData.get("isActive") === "on",
     },
   });

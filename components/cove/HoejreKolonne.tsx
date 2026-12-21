@@ -54,7 +54,7 @@ function AarsmaalKort({ a, kanJustere }: { a: Aarsmaal; kanJustere: boolean }) {
         <div className="flex items-center gap-1.5">
           <span className="cove-pille-lille">Årsværdi</span>
           {kanJustere && (
-            <Link href="/indstillinger/salg#aarsmaal" aria-label="Indstil årsmål" className="cove-ikonknap h-7 w-7">
+            <Link href="/indstillinger/katalog" aria-label="Indstil årsmål" className="cove-ikonknap h-7 w-7">
               <MoreHorizontal className="h-4 w-4" />
             </Link>
           )}
@@ -97,17 +97,27 @@ function AarsmaalKort({ a, kanJustere }: { a: Aarsmaal; kanJustere: boolean }) {
 
       <ul className="mt-4 flex flex-col gap-1.5">
         {a.segmenter.slice(0, 6).map((s) => (
-          <li key={s.navn} className="flex items-center gap-2.5 text-[13px]">
-            <span className="h-2.5 w-2.5 rounded-[3px] shrink-0" style={{ background: s.farve }} />
-            <span className="truncate flex-1 text-[color:var(--cove-tekst-2)]">{s.navn}</span>
-            <span className="font-semibold tabular">{kortBeloeb(s.vaerdi)}</span>
+          <li key={s.navn} className="flex flex-col gap-1 text-[13px]">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2.5 w-2.5 rounded-[3px] shrink-0" style={{ background: s.farve }} />
+              <span className="truncate flex-1 text-[color:var(--cove-tekst-2)]">{s.navn}</span>
+              <span className="font-semibold tabular whitespace-nowrap">
+                {kortBeloeb(s.vaerdi)}
+                {s.maal ? <span className="font-normal text-[color:var(--cove-tekst-3)]"> / {kortBeloeb(s.maal)}</span> : null}
+              </span>
+            </div>
+            {s.maal ? (
+              <div className="ml-5 h-1 rounded-full bg-white/10 overflow-hidden" aria-hidden>
+                <div className="h-full rounded-full" style={{ width: `${Math.min(100, (s.vaerdi / s.maal) * 100)}%`, background: s.farve }} />
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>
 
       {kanJustere && (
-        <Link href="/indstillinger/salg#aarsmaal" className="cove-knap-primaer mt-4 w-full">
-          {a.maal ? "Justér mål" : "Sæt et årsmål"}
+        <Link href="/indstillinger/katalog" className="cove-knap-primaer mt-4 w-full">
+          {a.maal ? "Justér mål i Kataloget" : "Sæt årsmål i Kataloget"}
         </Link>
       )}
     </section>
