@@ -78,7 +78,7 @@ export default async function AktiviteterSide() {
               {aabne.map((a) => {
                 const forfalden = a.dueDate && a.dueDate < nu;
                 return (
-                  <li key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45" title={a.description ?? undefined}>
+                  <li key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe" title={a.description ?? undefined}>
                     {skriv && (
                     <form action={async () => { "use server"; await skiftAktivitet(a.id, true); }}>
                       <button
@@ -122,7 +122,7 @@ export default async function AktiviteterSide() {
           <CardBody className="p-0">
             <ul className="divide-y divide-border/60">
               {faerdige.slice(0, 40).map((a) => (
-                <li key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45">
+                <li key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe">
                   <div className="min-w-0 flex-1 truncate">
                     <span className="line-through text-muted-foreground">{a.subject}</span>
                     {a.company && <span className="text-xs text-muted-foreground"> · {a.company.name}</span>}

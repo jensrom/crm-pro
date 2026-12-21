@@ -416,3 +416,7 @@ html[data-bevaegelse="reduceret"] .cove .vip:hover { transform: none; }
 @media (prefers-reduced-transparency: reduce) {
   .cove-panel, .cove-hoejre .cove-kort, .cove-toolbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: #3A332E !important; }
 }
+
+/* Cove: striberne på lyst glas over det varme panel */
+.cove .stribe:nth-child(even) { background-color: rgba(255, 255, 255, 0.09); }
+.cove .stribe:hover { background-color: rgba(255, 255, 255, 0.12); }

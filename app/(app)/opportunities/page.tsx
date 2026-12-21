@@ -146,7 +146,7 @@ export default async function OpportunitiesSide({ searchParams }: { searchParams
                         const st = STADIER.find((y) => y.key === x.stage);
                         const overskredet = AABNE.includes(x.stage) && x.expectedCloseDate && x.expectedCloseDate.getTime() < nu;
                         return (
-                          <tr key={x.id} className={cn("border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors", x.stage === "vundet" && "!bg-success/[0.06]")}>
+                          <tr key={x.id} className={cn("border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors", x.stage === "vundet" && "!bg-success/[0.06]")}>
                             <td className="px-5 py-2.5 whitespace-nowrap max-w-[14rem] truncate">
                               <Link href={`/kunder/${x.company.id}?fane=salg`} className="font-medium hover:text-primary">{x.company.name}</Link>
                             </td>

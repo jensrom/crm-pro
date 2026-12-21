@@ -75,7 +75,7 @@ export default async function BrugerSide({
                   const ret = rettigheder(r.key);
                   const niv = (n: string) => (n === "skriv" ? "Læse og skrive" : n === "laes" ? "Læse" : "—");
                   return (
-                    <tr key={r.key} className="border-b border-border/60 last:border-0 even:bg-muted/45">
+                    <tr key={r.key} className="border-b border-border/60 last:border-0 stribe">
                       <td className="px-5 py-2 font-medium whitespace-nowrap">{r.label}</td>
                       <td className="px-3 py-2">{niv(ret.salg)}</td>
                       <td className="px-3 py-2">{niv(ret.kunder)}</td>

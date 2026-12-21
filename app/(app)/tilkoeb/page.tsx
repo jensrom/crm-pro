@@ -151,7 +151,7 @@ export default async function TilkoebSide({
                 </thead>
                 <tbody>
                   {licensRaekker.map((r) => (
-                    <tr key={r.navn + r.produkt} className="border-b border-border/60 last:border-0 even:bg-muted/45 hover:bg-primary/[0.05] transition-colors">
+                    <tr key={r.navn + r.produkt} className="border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors">
                       <td className="px-5 py-2.5 whitespace-nowrap" title={`${r.produkt} · ${licensmodel(r.model).label}`}>
                         <span className="font-medium">{r.navn}</span> <span className="text-xs text-muted-foreground">· {r.produkt}</span>
                       </td>
@@ -180,7 +180,7 @@ export default async function TilkoebSide({
                   const perpetual = p.licenseModel === "perpetual";
                   const v = p.unitPrice == null ? null : vaerdi(p) * (perpetual ? 1 : 12);
                   return (
-                    <li key={p.id} className="px-5 py-2.5 flex items-center gap-3 text-sm even:bg-muted/45" title={p.note ?? undefined}>
+                    <li key={p.id} className="px-5 py-2.5 flex items-center gap-3 text-sm stribe" title={p.note ?? undefined}>
                       {p.quantity > 0
                         ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
                         : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}

@@ -448,3 +448,14 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [role="tab"]:focus
 @media (prefers-reduced-motion: reduce) {
   .vip:hover { transform: none; }
 }
+
+/* ---------- Lister: hver anden linje står tydeligt ud ---------- */
+.stribe:nth-child(even) { background-color: hsl(var(--muted) / 0.85); }
+.dark .stribe:nth-child(even) { background-color: rgba(255, 255, 255, 0.06); }
+.stribe:hover { background-color: hsl(var(--primary) / 0.07); }
+
+/* Ordrelisten: tilbud orange, ordrer grønne — hver anden linje lidt kraftigere */
+.raekke-tilbud { background-color: rgb(var(--warning-rgb) / 0.09); }
+.raekke-tilbud:nth-child(even) { background-color: rgb(var(--warning-rgb) / 0.17); }
+.raekke-ordre { background-color: rgb(var(--success-rgb) / 0.08); }
+.raekke-ordre:nth-child(even) { background-color: rgb(var(--success-rgb) / 0.16); }

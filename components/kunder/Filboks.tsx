@@ -82,7 +82,7 @@ export function Filboks({ companyId, filer, forStor = false, kanSkrive = true }:
                 </div>
                 <ul className="divide-y divide-border/60 rounded-lg border border-border overflow-hidden">
                   {rows.map((f) => (
-                    <li key={f.id} className="px-4 py-1.5 flex items-center gap-3 text-sm even:bg-muted/45">
+                    <li key={f.id} className="px-4 py-1.5 flex items-center gap-3 text-sm stribe">
                       <a
                         href={`/api/filer/${f.id}`}
                         target="_blank"

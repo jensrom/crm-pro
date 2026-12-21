@@ -44,7 +44,7 @@ export function Logbog({ kundeId, poster, kanSkrive = true }: { kundeId: string;
         ) : (
           <ul className="divide-y divide-border/60 max-h-[560px] overflow-y-auto">
             {[...fastgjorte, ...oevrige].map((p) => (
-              <li key={p.id} className={cn("group px-5 py-2 flex items-center gap-3 text-sm even:bg-muted/45", p.pinned && "!bg-primary/[0.05]")}>
+              <li key={p.id} className={cn("group px-5 py-2 flex items-center gap-3 text-sm stribe", p.pinned && "!bg-primary/[0.05]")}>
                 <span className="text-xs text-muted-foreground tabular whitespace-nowrap w-16 shrink-0" title={dato(p.createdAt)}>{datoKort(p.createdAt)}</span>
                 <span className="text-xs text-muted-foreground whitespace-nowrap w-8 shrink-0">{p.author ?? ""}</span>
                 <span className="text-xs text-muted-foreground whitespace-nowrap w-20 shrink-0 truncate">{label(LOGTYPER, p.kind)}</span>
