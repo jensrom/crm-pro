@@ -142,41 +142,44 @@ export default async function OrdreSide({ params, searchParams }: { params: Prom
 
       {status === "aaben" && skriv && (
         <Card className="border-primary/40 bg-primary/[0.04]">
-          <CardHeader
-            title={<span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" />Kunden har accepteret?</span>}
-            description="Vedhæft accepten — fx mailen gemt som PDF eller .msg. Den gemmes i kundens filboks og knyttes til tilbuddet."
-          />
-          <CardBody>
-            <form action={godkendTilbud.bind(null, o.id)} className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Label htmlFor="acc">Accept (bilag)</Label>
-                <Input id="acc" name="accept" type="file" accept=".pdf,.msg,.eml,.png,.jpg,.jpeg,.docx,application/pdf,image/*" className="h-auto py-1.5" />
+          <CardBody className="py-4">
+            {/* Kompakt: titel, tre felter på én linje og knapperne nederst */}
+            <form action={godkendTilbud.bind(null, o.id)} className="flex flex-col gap-3">
+              <div className="flex items-baseline justify-between gap-3 flex-wrap">
+                <h2 className="text-[15px] font-semibold flex items-center gap-2"><CheckCircle2 className="h-4 w-4" />Kunden har accepteret?</h2>
+                <span className="text-xs text-muted-foreground">Accepten gemmes i kundens filboks</span>
               </div>
-              <div><Label htmlFor="acd">Accepteret den</Label><Input id="acd" name="acceptedAt" type="date" defaultValue={isoDag(new Date())} /></div>
-              <div><Label htmlFor="acn">Note (valgfri)</Label><Input id="acn" name="acceptNote" placeholder="fx Accept fra kunden pr. mail" /></div>
-              <div className="sm:col-span-2">
-                <Label htmlFor="acs" hint="kopiér adressen på Opportunity'en">Salesforce-link</Label>
-                <Input id="acs" name="salesforceUrl" type="url" defaultValue={o.salesforceUrl ?? ""} placeholder="https://….lightning.force.com/lightning/r/Opportunity/006…/view" />
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_1fr]">
+                <div>
+                  <Label htmlFor="acc">Accept (bilag)</Label>
+                  <Input id="acc" name="accept" type="file" accept=".pdf,.msg,.eml,.png,.jpg,.jpeg,.docx,application/pdf,image/*" className="h-auto py-1.5" />
+                </div>
+                <div><Label htmlFor="acd">Accepteret den</Label><Input id="acd" name="acceptedAt" type="date" defaultValue={isoDag(new Date())} /></div>
+                <div className="sm:col-span-2 lg:col-span-1"><Label htmlFor="acn">Note</Label><Input id="acn" name="acceptNote" placeholder="valgfri" /></div>
               </div>
-              <label className="sm:col-span-2 flex items-start gap-2.5 text-sm">
-                <input type="checkbox" name="lavOrdre" value="1" defaultChecked className="mt-0.5 h-4 w-4 rounded border-input accent-[hsl(var(--primary))]" />
-                <span>
+              <div>
+                <Label htmlFor="acs">Salesforce-link</Label>
+                <Input id="acs" name="salesforceUrl" type="url" defaultValue={o.salesforceUrl ?? ""} placeholder="valgfri · adressen på Opportunity'en" />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+                <label
+                  className="flex items-center gap-2 text-sm mr-auto"
+                  title={o.contract
+                    ? `Licenserne lægges på ${subNr(o.contract.subNumber)} med nøglens udløb, og ordren gemmes i filboksen.`
+                    : o.companyId
+                      ? "Kundens aftaler opdateres, og ordren gemmes i filboksen."
+                      : "Samme linjer og priser — nyt ORD-nummer."}
+                >
+                  <input type="checkbox" name="lavOrdre" value="1" defaultChecked className="h-4 w-4 rounded border-input accent-[hsl(var(--primary))]" />
                   Lav ordrebekræftelsen med det samme
-                  <span className="block text-xs text-muted-foreground">
-                    {o.contract
-                      ? `Licenserne lægges på ${subNr(o.contract.subNumber)} med nøglens udløb, og ordren gemmes i filboksen.`
-                      : o.companyId
-                        ? "Kundens aftaler opdateres, og ordren gemmes i filboksen."
-                        : "Samme linjer og priser — nyt ORD-nummer."}
-                  </span>
-                </span>
-              </label>
-              <div className="sm:col-span-2 flex flex-wrap justify-end gap-2">
-                <Button size="sm" type="submit"><CheckCircle2 className="h-3.5 w-3.5" /> Markér som godkendt</Button>
+                </label>
+                <div className="ml-auto flex items-center gap-2">
+                  <Button size="sm" variant="ghost" type="submit" formNoValidate formAction={skiftTilbudsstatus.bind(null, o.id, "afvist")}>
+                    <XCircle className="h-3.5 w-3.5" /> Kunden har sagt nej
+                  </Button>
+                  <Button size="sm" type="submit"><CheckCircle2 className="h-3.5 w-3.5" /> Markér som godkendt</Button>
+                </div>
               </div>
-            </form>
-            <form action={skiftTilbudsstatus.bind(null, o.id, "afvist")} className="mt-3 pt-3 border-t border-border flex justify-end">
-              <Button size="sm" variant="ghost" type="submit"><XCircle className="h-3.5 w-3.5" /> Kunden har sagt nej</Button>
             </form>
           </CardBody>
         </Card>
