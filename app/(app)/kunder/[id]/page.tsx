@@ -479,7 +479,8 @@ export default async function KundeSide({
                 <form action={gemLicenslinje.bind(null, kunde.id)} className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
                   <div className="col-span-2">
                     <Label htmlFor="np">Pakke</Label>
-                    <Select id="np" name="productId" required>
+                    <Select id="np" name="productId" required defaultValue="">
+                      <option value="" disabled>Vælg produkt…</option>
                       <LicensOptions grupper={tilladte} />
                     </Select>
                   </div>
@@ -684,7 +685,8 @@ export default async function KundeSide({
               {salgS && <form action={registrerLicensaendring.bind(null, kunde.id)} className="px-5 py-4 grid grid-cols-2 sm:grid-cols-6 gap-3 items-end border-b border-border">
                 <div className="col-span-2 sm:col-span-3">
                   <Label htmlFor="tk-l">Licens</Label>
-                  <Select id="tk-l" name="productId" required>
+                  <Select id="tk-l" name="productId" required defaultValue="">
+                    <option value="" disabled>Vælg produkt…</option>
                     <LicensOptions grupper={tilladte} />
                   </Select>
                 </div>
