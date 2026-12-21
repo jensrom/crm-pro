@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
 import { MobilNav } from "@/components/layout/MobilNav";
 import { RulTilAktiv } from "@/components/ui/rul-til-aktiv";
@@ -11,8 +10,7 @@ import { kraevBruger } from "@/lib/auth";
 import { kanLaese, kanSkrive } from "@/lib/roller";
 import { db } from "@/lib/db";
 import { anvendPlanlagtePriser } from "@/lib/katalog";
-import { gyldigBaggrund, gyldigStyrke, moensterCss } from "@/lib/baggrunde";
-import { COVE_KIKS, TEMA_KIKS, gyldigtTema, laesCoveValg } from "@/lib/tema";
+import { COVE_KIKS, laesCoveValg } from "@/lib/tema";
 import { hentAarsmaal, hentSidebjaelke, hentSignaturer } from "@/lib/cove";
 import { hentInaktivForslag } from "@/lib/inaktive";
 import { hentNotifikationer } from "@/lib/notifikationer";
@@ -27,7 +25,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   const kiks = await cookies();
-  const tema = gyldigtTema(kiks.get(TEMA_KIKS)?.value);
 
   const [bruger, i, hotAntal] = await Promise.all([
     kraevBruger(),
@@ -47,8 +44,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <MobilNav brand={brand} hotAntal={hotAntal} visIndstillinger={bruger.ret.indstillinger} omraader={omraader} bruger={bruger} />
   );
 
-  // ---------- Cove: svævende glasvindue (standard) ----------
-  if (tema === "cove") {
+  // ---------- Cove: svævende glasvindue — det eneste udseende ----------
+  {
     const [aarsmaal, signaturer, sidebjaelke] = await Promise.all([
       hentAarsmaal(),
       omraader.salg ? hentSignaturer() : Promise.resolve({ antal: 0, raekker: [] }),
@@ -84,27 +81,4 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
 
-  // ---------- Det nordiske design (lyst eller mørkt) ----------
-  return (
-    <div className="min-h-screen">
-      {/* Appens baggrund: svagt mønster under glasset (Indstillinger → Udseende) */}
-      <div
-        id="app-baggrund"
-        aria-hidden
-        data-mobil={i.bgMobile ? "ja" : "nej"}
-        style={{
-          ["--app-moenster" as string]: moensterCss(gyldigBaggrund(i.bgPattern), i.updatedAt?.getTime()),
-          ["--app-styrke" as string]: gyldigStyrke(i.bgStrength) / 100,
-        }}
-      />
-      <AppSidebar brand={brand} hotAntal={hotAntal} visIndstillinger={bruger.ret.indstillinger} omraader={omraader} />
-      <div className="lg:pl-[var(--sidebar-width)]">
-        <AppTopbar bruger={bruger} maerke={{ logo: i.brandLogo, tekst: i.brandMarkText }} notifikationer={notifikationer} />
-        <main className="px-4 pt-4 pb-[calc(100px+env(safe-area-inset-bottom))] sm:px-5 sm:pt-5 lg:p-7 animate-in">{indhold}</main>
-      </div>
-      <RulTilAktiv />
-      {mobilNav}
-      {forslag}
-    </div>
-  );
 }

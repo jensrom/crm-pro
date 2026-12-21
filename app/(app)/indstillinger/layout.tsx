@@ -5,7 +5,6 @@ const PUNKTER = [
   { href: "/indstillinger", label: "Generelt" },
   { href: "/indstillinger/brugere", label: "Brugere" },
   { href: "/indstillinger/whitelabel", label: "Whitelabel" },
-  { href: "/indstillinger/udseende", label: "Udseende" },
   { href: "/indstillinger/katalog", label: "Katalog" },
   { href: "/indstillinger/salg", label: "Salg" },
   { href: "/indstillinger/dokumenter", label: "Dokumenter" },

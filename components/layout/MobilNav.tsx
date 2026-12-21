@@ -7,7 +7,6 @@ import { Building2, Crown, KanbanSquare, LayoutDashboard, LogOut, Menu, Settings
 import { cn } from "@/lib/utils";
 import { logUd } from "@/app/actions/auth";
 import { rolleNavn } from "@/lib/roller";
-import { ThemeToggle } from "./ThemeToggle";
 import { erAktiv, synligeSektioner, type NavItem } from "./navigation";
 import type { Brand } from "./AppSidebar";
 
@@ -215,7 +214,6 @@ export function MobilNav({
               </div>
               <div className="text-xs text-muted-foreground">{rolleNavn(bruger.role ?? "")}</div>
             </div>
-            <ThemeToggle stor />
             <form action={logUd}>
               <button type="submit" aria-label="Log ud" className="knap-glas h-10 w-10 rounded-md grid place-items-center">
                 <LogOut className="h-[18px] w-[18px]" />

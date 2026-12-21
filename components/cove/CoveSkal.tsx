@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,8 +26,7 @@ import { TITLER } from "@/components/layout/AppTopbar";
 import { Opdatering } from "@/components/layout/Opdatering";
 import { Notifikationer } from "@/components/layout/Notifikationer";
 import type { Notifikation } from "@/lib/notifikationer";
-import { COVE_KIKS, TEMAER, type CoveValg, type Tema } from "@/lib/tema";
-import { vaelgTema } from "@/app/actions/tema";
+import { COVE_KIKS, type CoveValg } from "@/lib/tema";
 import { logUd } from "@/app/actions/auth";
 import { ToastProvider, useToast } from "@/components/cove/Toast";
 import { CoveSoeg } from "@/components/cove/CoveSoeg";
@@ -82,7 +81,6 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
   const [genindlaeser, setGenindlaeser] = useState(false);
   const [flyt, setFlyt] = useState({ x: 0, y: 0 });
   const traek = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
-  const [, startTema] = useTransition();
 
   const setValg = useCallback((nyt: Partial<CoveValg>) => {
     setValgRaa((v) => {
@@ -291,7 +289,7 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
       {popover === "aa" && (
         <div className="cove-dialog-bag" onClick={() => setPopover(null)}>
           <div onClick={(e) => e.stopPropagation()}>
-            <VisningsValg valg={valg} setValg={setValg} onTema={(t) => startTema(() => vaelgTema(t))} luk={() => setPopover(null)} somDialog />
+            <VisningsValg valg={valg} setValg={setValg} somDialog />
           </div>
         </div>
       )}
@@ -341,27 +339,10 @@ function Segment<T extends string>({ valgt, valg, onValg, label }: { valgt: T; v
   );
 }
 
-function VisningsValg({ valg, setValg, onTema, luk, somDialog = false }: { valg: CoveValg; setValg: (v: Partial<CoveValg>) => void; onTema: (t: Tema) => void; luk: () => void; somDialog?: boolean }) {
+function VisningsValg({ valg, setValg, somDialog = false }: { valg: CoveValg; setValg: (v: Partial<CoveValg>) => void; somDialog?: boolean }) {
   return (
     <div className={somDialog ? "cove-dialog !w-[360px] !p-5" : "cove-popover left-1/2 -translate-x-1/2 w-[320px]"} role="dialog" aria-label="Visningsvalg">
       <div className="text-xs font-semibold uppercase tracking-wide text-[color:var(--cove-tekst-3)] mb-2">Udseende</div>
-      <div className="flex flex-col gap-1 mb-3">
-        {TEMAER.map((t) => (
-          <button
-            key={t.key}
-            className={cn("cove-valgraekke", t.key === "cove" && "on")}
-            onClick={() => {
-              if (t.key !== "cove") {
-                luk();
-                onTema(t.key);
-              }
-            }}
-          >
-            <span className="font-medium">{t.label}</span>
-            <span className="text-xs text-[color:var(--cove-tekst-3)]">{t.beskrivelse}</span>
-          </button>
-        ))}
-      </div>
       <Valgrad label="Bue">
         <Segment label="Bue" valgt={valg.bue} onValg={(bue) => setValg({ bue })} valg={[{ key: "flad", label: "Flad" }, { key: "buet", label: "Buet" }, { key: "dyb", label: "Dyb" }]} />
       </Valgrad>
