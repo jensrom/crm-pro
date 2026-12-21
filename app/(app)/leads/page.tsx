@@ -2,6 +2,7 @@ import { kanSkrive } from "@/lib/roller";
 import { kraevBruger, kraevSkriv, kraevAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { ArrowRight, Inbox, Plus, X } from "lucide-react";
+import { KundeVaelgerMedNy } from "@/components/salg/KundeVaelgerMedNy";
 import { Card, CardBody, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
@@ -20,7 +21,8 @@ export const dynamic = "force-dynamic";
  * Teknisk er et lead en salgsmulighed i stadiet "ny" — kvalificeres den,
  * rykker den over i Opportunities med hele sin historik.
  */
-export default async function LeadsSide() {
+export default async function LeadsSide({ searchParams }: { searchParams: Promise<{ kunde?: string }> }) {
+  const { kunde: valgtKunde } = await searchParams;
   const mig = await kraevBruger();
   const skriv = kanSkrive(mig.ret.salg);
   const kanLead = skriv || mig.ret.leads;
@@ -45,17 +47,14 @@ export default async function LeadsSide() {
     <div className="max-w-[1300px] flex flex-col gap-5">
       {/* Nyt lead står øverst — det er sidens vigtigste handling */}
       {kanLead && (
-      <Card className="border border-primary/40">
+      <Card id="nyt-lead" className="border border-primary/40 scroll-mt-6">
         <CardHeader title="Nyt lead" description="Kun titel og kunde er påkrævet. Resten kan udfyldes, når du kvalificerer." />
         <CardBody>
           <form action={opretSag} className="grid sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
             <input type="hidden" name="stage" value="ny" />
             <div className="sm:col-span-2">
               <Label htmlFor="lc">Kunde</Label>
-              <Select id="lc" name="companyId" required defaultValue="">
-                <option value="" disabled>Vælg kunde…</option>
-                {kunder.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-              </Select>
+              <KundeVaelgerMedNy id="lc" kunder={kunder} valgt={valgtKunde} retur="/leads" kanOprette={kanSkrive(mig.ret.kunder)} />
             </div>
             <div className="sm:col-span-2 lg:col-span-4"><Label htmlFor="lt">Hvad drejer det sig om?</Label><Input id="lt" name="title" required placeholder="fx Spurgte til flere brugere på lageret" /></div>
             <div className="sm:col-span-2">
