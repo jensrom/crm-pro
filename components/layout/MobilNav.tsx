@@ -7,7 +7,7 @@ import { Building2, Crown, KanbanSquare, LayoutDashboard, LogOut, Menu, Settings
 import { cn } from "@/lib/utils";
 import { logUd } from "@/app/actions/auth";
 import { rolleNavn } from "@/lib/roller";
-import { erAktiv, synligeSektioner, type NavItem } from "./navigation";
+import { erAktiv, erAktivPunkt, synligeSektioner, type NavItem } from "./navigation";
 import type { Brand } from "./AppSidebar";
 
 type MobilBruger = { initials: string; name: string; role?: string; erAdmin: boolean; erSuperAdmin?: boolean };
@@ -56,7 +56,7 @@ export function MobilNav({
   // "Kunder" i bundmenuen dækker også kontakter, men ikke Hot-filteret, som har sit eget punkt i skuffen.
   const under = (...rod: string[]) => rod.some((r) => sti === r || sti.startsWith(r + "/"));
   const fastAktiv = (href: string) => {
-    if (href === "/kunder") return (sti === "/kunder" && soeg.get("hot") !== "1") || sti.startsWith("/kunder/") || under("/kontakter", "/notater");
+    if (href === "/kunder") return sti === "/kunder" || sti.startsWith("/kunder/") || under("/kontakter", "/notater");
     if (href === "/opportunities") return under("/opportunities", "/leads", "/ordrer", "/intern", "/fornyelser", "/tilkoeb", "/produkter", "/pipeline", "/aktiviteter");
     return aktiv(href);
   };
@@ -166,9 +166,9 @@ export function MobilNav({
               <section key={s.sektion} className="mb-3 last:mb-0">
                 <h3 className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">{s.sektion}</h3>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {s.punkter.flatMap((p) => [p, ...(p.boern ?? [])]).map((p) => {
-                    const on = aktiv(p.href) && !(p.href === "/kunder" && soeg.get("hot") === "1");
-                    const erHot = p.href === "/kunder?hot=1";
+                  {s.punkter.map((p) => {
+                    const on = erAktivPunkt(p, sti, soeg);
+                    const erHot = p.href === "/kunder";
                     return (
                       <Link
                         key={p.href}
@@ -179,7 +179,7 @@ export function MobilNav({
                           on ? "nav-on text-foreground" : "bg-[color:var(--hover)] shadow-[0_0_0_1px_var(--linje)] text-foreground/90 active:bg-secondary"
                         )}
                       >
-                        <p.icon className={cn("h-[18px] w-[18px] shrink-0", erHot ? "text-orange-500" : "text-muted-foreground")} />
+                        <p.icon className="h-[18px] w-[18px] shrink-0 text-muted-foreground" />
                         <span className="truncate">{p.label}</span>
                         {erHot && hotAntal > 0 && (
                           <span className="ml-auto rounded-sm text-[10px] font-semibold tabular-nums px-1.5 py-0.5 bg-hot text-white">{hotAntal}</span>

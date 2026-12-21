@@ -133,10 +133,10 @@ export default async function TilkoebSide({
         </Card>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr] items-start">
+      <div className="grid gap-5 2xl:grid-cols-[1fr_1.4fr] items-start">
         <Card>
           <CardHeader title="Pr. licens" />
-          <CardBody className="p-0">
+          <CardBody className="p-0 overflow-x-auto">
             {licensRaekker.length === 0 ? (
               <div className="px-5"><EmptyState title="Intet i perioden" icon={PackagePlus} /></div>
             ) : (
@@ -171,7 +171,7 @@ export default async function TilkoebSide({
 
         <Card>
           <CardHeader title="Registreringer" description="Registreres på kundens side under Tilkøb og licensændringer." />
-          <CardBody className="p-0">
+          <CardBody className="p-0 overflow-x-auto">
             {poster.length === 0 ? (
               <div className="px-5"><EmptyState title="Ingen tilkøb i perioden" icon={PackagePlus} /></div>
             ) : (

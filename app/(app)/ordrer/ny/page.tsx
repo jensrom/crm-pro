@@ -147,7 +147,7 @@ export default async function NyOrdre({
     <div className="flex flex-col gap-5 max-w-6xl">
       <div>
         <Link href={kunde ? `/kunder/${kunde.id}` : "/ordrer"} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-3.5 w-3.5" /> {kunde ? kunde.name : "Ordreliste"}
+          <ArrowLeft className="h-3.5 w-3.5" /> {kunde ? kunde.name : "Tilbud & ordrer"}
         </Link>
         <h1 className="mt-1.5 text-xl font-semibold flex items-center gap-2">
           <FileText className="h-5 w-5" /> {kind === "tilbud" ? "Nyt tilbud" : "Ny ordrebekræftelse"}

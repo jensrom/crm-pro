@@ -420,3 +420,7 @@ html[data-bevaegelse="reduceret"] .cove .vip:hover { transform: none; }
 /* Cove: striberne på lyst glas over det varme panel */
 .cove .stribe:nth-child(even) { background-color: rgba(255, 255, 255, 0.09); }
 .cove .stribe:hover { background-color: rgba(255, 255, 255, 0.12); }
+
+/* Menuen: grupper med en stille overskrift */
+.cove-gruppe-titel { margin: 14px 12px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--cove-tekst-3); }
+.cove-badge-hot { display: inline-flex; align-items: center; white-space: nowrap; background: #E8A13A; padding: 0 8px; cursor: pointer; }

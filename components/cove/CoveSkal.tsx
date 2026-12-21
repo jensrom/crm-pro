@@ -21,7 +21,7 @@ import {
   Type,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { erAktiv, synligeSektioner, type NavItem } from "@/components/layout/navigation";
+import { erAktiv, erAktivPunkt, synligeSektioner, type NavItem } from "@/components/layout/navigation";
 import { TITLER } from "@/components/layout/AppTopbar";
 import { Opdatering } from "@/components/layout/Opdatering";
 import { Notifikationer } from "@/components/layout/Notifikationer";
@@ -128,9 +128,9 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
     document.getElementById("cove-midte-rul")?.scrollTo({ top: 0 });
   }, [sti]);
 
-  const nav = synligeSektioner(omraader).flatMap((s) => s.punkter.flatMap((p) => [p, ...(p.boern ?? [])]));
-  const badge = (href: string) =>
-    href === "/kunder?hot=1" ? hotAntal : href === "/aktiviteter" ? sidebjaelke.forfaldne : href === "/intern" ? sidebjaelke.intern : 0;
+  const sektioner = synligeSektioner(omraader);
+  const nav = sektioner.flatMap((s) => s.punkter);
+  const badge = (href: string) => (href === "/aktiviteter" ? sidebjaelke.forfaldne : href === "/intern" ? sidebjaelke.intern : 0);
 
   function genindlaes() {
     setGenindlaeser(true);
@@ -198,8 +198,19 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
             </Link>
 
             <nav className="cove-nav">
-              {nav.map((p) => (
-                <NavRaekke key={p.href} p={p} on={erAktiv(p.href, sti, sp) && !(p.boern ?? []).some((b) => erAktiv(b.href, sti, sp))} antal={badge(p.href)} />
+              {sektioner.map((s, i) => (
+                <div key={s.sektion} className="flex flex-col gap-0.5">
+                  <div className={cn("cove-skjul-ikon cove-gruppe-titel", i === 0 && "!mt-0")}>{s.sektion}</div>
+                  {s.punkter.map((p) => (
+                    <NavRaekke
+                      key={p.href}
+                      p={p}
+                      on={erAktivPunkt(p, sti, sp)}
+                      antal={badge(p.href)}
+                      hot={p.href === "/kunder" ? hotAntal : 0}
+                    />
+                  ))}
+                </div>
               ))}
             </nav>
 
@@ -300,11 +311,28 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
   );
 }
 
-function NavRaekke({ p, on, antal }: { p: NavItem; on: boolean; antal: number }) {
+function NavRaekke({ p, on, antal, hot = 0 }: { p: NavItem; on: boolean; antal: number; hot?: number }) {
+  const router = useRouter();
   return (
     <Link href={p.href} aria-current={on ? "page" : undefined} className={cn("cove-nav-raekke", on && "on")} title={p.label}>
       <p.icon className="h-[19px] w-[19px] shrink-0" />
       <span className="cove-skjul-ikon truncate flex-1">{p.label}</span>
+      {/* Hot-tælleren fører direkte til Hot-filteret på Kunder */}
+      {hot > 0 && (
+        <span
+          role="link"
+          tabIndex={-1}
+          title={`${hot} hot ${hot === 1 ? "kunde" : "kunder"}`}
+          className="cove-badge cove-badge-hot"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            router.push("/kunder?hot=1");
+          }}
+        >
+          {hot}<span className="cove-skjul-ikon">&nbsp;hot</span>
+        </span>
+      )}
       {antal > 0 && <span className="cove-badge">{antal > 99 ? "99+" : antal}</span>}
     </Link>
   );

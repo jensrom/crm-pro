@@ -82,7 +82,7 @@ export default async function OrdrelisteSide({
 
       <Card>
         <CardHeader
-          title="Ordreliste"
+          title="Tilbud & ordrer"
           description={`${tal(ordrer.length)} dokumenter${kunde && ordrer[0]?.company ? ` for ${ordrer[0].company.name}` : ""}${soeg ? ` der matcher "${soeg}"` : ""}. PDF'en genskabes altid ud fra det gemte dokument.`}
           action={
             !skriv ? undefined : <div className="flex items-center gap-2">
