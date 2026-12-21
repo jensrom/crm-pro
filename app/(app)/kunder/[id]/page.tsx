@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formaterTelefon, telefonLink } from "@/lib/telefon";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, BookOpen, KeyRound, Check, ChevronRight, Download, ExternalLink, FileBadge, FileText, Flame, RefreshCw, LayoutDashboard, ListChecks, Mail, Minus, Package, PackagePlus, Paperclip, Phone, Plus, Trash2, TrendingUp, Undo2, Users } from "lucide-react";
 import { GemtAf } from "@/components/ui/gemt-af";
@@ -405,7 +406,7 @@ export default async function KundeSide({
                 <CardHeader title="Stamdata" />
                 <CardBody className="flex flex-col gap-3 text-sm">
                   <Raek label="Adresse" vaerdi={kunde.address ?? "–"} />
-                  <Raek label="Telefon" vaerdi={kunde.phone ? <a className="text-primary hover:underline inline-flex items-center gap-1" href={`tel:${kunde.phone}`}><Phone className="h-3 w-3" />{kunde.phone}</a> : "–"} />
+                  <Raek label="Telefon" vaerdi={kunde.phone ? <a className="text-primary hover:underline inline-flex items-center gap-1" href={`tel:${telefonLink(kunde.phone)}`}><Phone className="h-3 w-3" />{formaterTelefon(kunde.phone)}</a> : "–"} />
                   <Raek label="Mail" vaerdi={kunde.email ? <a className="text-primary hover:underline inline-flex items-center gap-1 break-all" href={`mailto:${kunde.email}`}><Mail className="h-3 w-3 shrink-0" />{kunde.email}</a> : "–"} />
                   <Raek label="Subdomæne" vaerdi={kunde.subdomain ?? "–"} />
                   <Raek label="Kode" vaerdi={kunde.code ?? "–"} />
@@ -575,7 +576,7 @@ export default async function KundeSide({
                 l={valgtLinje}
                 redigerer={rediger === "licens"}
                 skrive={salgS}
-                kontakter={kunde.contacts.map((c) => ({ id: c.id, navn: `${c.firstName} ${c.lastName}`.trim(), email: c.email, phone: c.phone }))}
+                kontakter={kunde.contacts.map((c) => ({ id: c.id, navn: `${c.firstName} ${c.lastName}`.trim(), email: c.email, phone: formaterTelefon(c.phone) }))}
                 salesforce={(() => {
                   // En ordre på samme SUB-nøgle med Salesforce-link → licensen står i Salesforce
                   const o = kunde.contracts.find((k) => k.id === valgtLinje.contractId)?.orders.find((x) => x.salesforceUrl);
@@ -775,7 +776,7 @@ export default async function KundeSide({
                         <span className="font-medium whitespace-nowrap">{c.firstName} {c.lastName}</span>
                         {c.isPrimary && <Badge variant="info">Primær</Badge>}
                         <span className="text-xs text-muted-foreground truncate min-w-0 flex-1">{rolle}</span>
-                        {c.phone && <a href={`tel:${c.phone}`} className="text-xs text-muted-foreground tabular whitespace-nowrap hover:text-primary">{c.phone}</a>}
+                        {c.phone && <a href={`tel:${telefonLink(c.phone)}`} className="text-xs text-muted-foreground tabular whitespace-nowrap hover:text-primary">{formaterTelefon(c.phone)}</a>}
                         {c.email && <a href={`mailto:${c.email}`} className="text-xs text-primary hover:underline truncate max-w-[16rem]">{c.email}</a>}
                         {kunderS && <form action={sletKontakt.bind(null, c.id, kunde.id)}>
                           <BekraeftSlet hvad={`kontakten ${c.firstName} ${c.lastName}`.trim()} className="text-muted-foreground hover:text-danger p-1 rounded" />

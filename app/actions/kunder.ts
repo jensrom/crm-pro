@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { kraevAdmin, kraevSkriv } from "@/lib/auth";
 import { formular } from "@/lib/formular";
+import { formaterTelefon } from "@/lib/telefon";
 import { BESLUTNINGSROLLER, FAKTURERING, KONFIDENSER, KUNDESTATUS, PRIORITETER, findKundestatus } from "@/lib/labels";
 import { medLoebenummer, erDublet } from "@/lib/nummerserie";
 import { naesteKundenummer } from "@/lib/kundenr";
@@ -63,7 +64,7 @@ export async function opretKunde(formData: FormData) {
           address: f.tekst("address"),
           zipCode: f.tekst("zipCode"),
           city: f.tekst("city"),
-          phone: f.tekst("phone"),
+          phone: formaterTelefon(f.tekst("phone")),
           email: f.tekst("email"),
           website: webadresse(f.tekst("website")),
           notes: f.tekst("notes"),
@@ -98,7 +99,7 @@ export async function gemKunde(id: string, formData: FormData) {
       address: f.tekst("address"),
       city: f.tekst("city"),
       zipCode: f.tekst("zipCode"),
-      phone: f.tekst("phone"),
+      phone: formaterTelefon(f.tekst("phone")),
       email: f.tekst("email"),
       website: webadresse(f.tekst("website")),
       employees: f.heltal("employees"),
@@ -299,13 +300,38 @@ export async function opretKontakt(kundeId: string, formData: FormData) {
       firstName: fornavn,
       lastName: f.tekst("lastName") ?? "",
       email: f.tekst("email"),
-      phone: f.tekst("phone"),
+      phone: formaterTelefon(f.tekst("phone")),
       title: f.tekst("title"),
       decisionRole: f.valgfrit("decisionRole", BESLUTNINGSROLLER),
     },
   });
   revalidatePath(`/kunder/${kundeId}`);
   revalidatePath("/kontakter");
+}
+
+/** Ny kontakt fra Kontakter-siden: kunden vælges i formularen. Bagefter vises kontakten i søgningen. */
+export async function opretKontaktMedKunde(formData: FormData) {
+  await kraevSkriv("kunder");
+  const f = formular(formData);
+  const kundeId = f.tekst("companyId");
+  const fornavn = f.tekst("firstName");
+  const kunde = kundeId ? await db.company.findUnique({ where: { id: kundeId }, select: { id: true } }) : null;
+  if (!kunde || !fornavn) redirect(`/kontakter/ny?fejl=mangler${kundeId ? `&kunde=${kundeId}` : ""}`);
+  const efternavn = f.tekst("lastName") ?? "";
+  await db.contact.create({
+    data: {
+      companyId: kunde.id,
+      firstName: fornavn,
+      lastName: efternavn,
+      email: f.tekst("email"),
+      phone: formaterTelefon(f.tekst("phone")),
+      title: f.tekst("title"),
+      decisionRole: f.valgfrit("decisionRole", BESLUTNINGSROLLER),
+    },
+  });
+  revalidatePath(`/kunder/${kunde.id}`);
+  revalidatePath("/kontakter");
+  redirect(`/kontakter?q=${encodeURIComponent(`${fornavn} ${efternavn}`.trim())}`);
 }
 
 export async function sletKontakt(id: string, kundeId: string) {

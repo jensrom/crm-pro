@@ -46,8 +46,6 @@ const KOLONNER: { key: Noegle; label: string; tal?: boolean; gruppe?: "kontekst"
   { key: "country", label: "Land" },
   { key: "industry", label: "Branche" },
   { key: "harProdukter", label: "Aktive produkter" },
-  { key: "seats", label: "Licenser", tal: true },
-  { key: "aktive", label: "Aktive", tal: true },
   { key: "udnyttelse", label: "Udnyt.", tal: true },
   { key: "aarsvaerdi", label: "Årsværdi", tal: true },
   { key: "employees", label: "Ansatte", tal: true, gruppe: "kontekst" },
@@ -61,7 +59,7 @@ export function KundeListe({ raekker, initialHotKun = false, inaktive = false }:
   const [branche, setBranche] = useState("alle");
   const [produkt, setProdukt] = useState("alle");
   const [hotKun, setHotKun] = useState(initialHotKun);
-  const [noegle, setNoegle] = useState<Noegle>("seats");
+  const [noegle, setNoegle] = useState<Noegle>("aarsvaerdi");
   const [retning, setRetning] = useState(-1);
 
   const brancher = useMemo(
@@ -194,8 +192,6 @@ export function KundeListe({ raekker, initialHotKun = false, inaktive = false }:
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-right tabular">{r.seats}</td>
-                  <td className="px-3 py-2.5 text-right tabular">{r.aktive}</td>
                   <td className={cn("px-3 py-2.5 text-right tabular", r.fuld && "text-danger font-semibold")}>{procent(r.udnyttelse)}</td>
                   <td className="px-3 py-2.5 text-right tabular whitespace-nowrap">{r.aarsvaerdi > 0 ? kroner(r.aarsvaerdi) : "–"}</td>
                   <td className="px-3 py-2.5 text-right tabular text-muted-foreground">{tal(r.employees)}</td>

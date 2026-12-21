@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { kraevAdmin, kraevSuperAdmin } from "@/lib/auth";
 import { gyldigBaggrund, gyldigStyrke } from "@/lib/baggrunde";
 import { tal, tekst } from "@/lib/formular";
+import { formaterTelefon } from "@/lib/telefon";
 
 
 /** Et logo skal kunne ligge i databasen uden at gøre den tung. */
@@ -115,7 +116,7 @@ export async function gemDokumentindstillinger(formData: FormData) {
       docZipCity: tekst(formData.get("docZipCity")),
       docCountry: tekst(formData.get("docCountry")),
       docEmail: tekst(formData.get("docEmail")),
-      docPhone: tekst(formData.get("docPhone")),
+      docPhone: formaterTelefon(tekst(formData.get("docPhone"))),
       docWebsite: tekst(formData.get("docWebsite")),
       docBankInfo: tekst(formData.get("docBankInfo")),
       docPaymentTerms: tekst(formData.get("docPaymentTerms")),
@@ -143,7 +144,7 @@ function profilData(formData: FormData) {
     zipCity: tekst(formData.get("zipCity")),
     country: tekst(formData.get("country")),
     email: tekst(formData.get("email")),
-    phone: tekst(formData.get("phone")),
+    phone: formaterTelefon(tekst(formData.get("phone"))),
     website: tekst(formData.get("website")),
     bankInfo: tekst(formData.get("bankInfo")),
   };
