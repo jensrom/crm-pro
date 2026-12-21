@@ -10,12 +10,11 @@ import {
   Copy,
   LayoutGrid,
   LifeBuoy,
-  Lock,
+  Search,
   LogOut,
   Maximize2,
   Minimize2,
   Minus,
-  PanelLeft,
   Plus,
   RotateCw,
   Settings,
@@ -119,7 +118,7 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
     if (!popover) return;
     const ned = (e: PointerEvent) => {
       const m = e.target as HTMLElement;
-      if (!m.closest(".cove-popover") && !m.closest("[aria-expanded]")) setPopover(null);
+      if (!m.closest(".cove-popover") && !m.closest(".cove-dialog") && !m.closest("[aria-expanded]")) setPopover(null);
     };
     document.addEventListener("pointerdown", ned);
     return () => document.removeEventListener("pointerdown", ned);
@@ -131,8 +130,6 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
     document.getElementById("cove-midte-rul")?.scrollTo({ top: 0 });
   }, [sti]);
 
-  const adresse = `crm-pro${sti === "/" ? "/dashboard" : sti}`;
-  const ikoner = valg.sidebjaelke === "ikoner";
   const nav = synligeSektioner(omraader).flatMap((s) => s.punkter.flatMap((p) => [p, ...(p.boern ?? [])]));
   const badge = (href: string) =>
     href === "/kunder?hot=1" ? hotAntal : href === "/aktiviteter" ? sidebjaelke.forfaldne : href === "/intern" ? sidebjaelke.intern : 0;
@@ -167,28 +164,8 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
       <div className="cove-gruppe" style={{ transform: `translate(${flyt.x}px, ${flyt.y}px)` }}>
         {/* Toolbar-pillen over vinduet */}
         <div className="cove-toolbar" role="toolbar" aria-label="Vindue">
-          <button className={cn("cove-tb-knap cove-tb-pille", ikoner && "aktiv")} aria-label={ikoner ? "Vis sidebjælke med tekst" : "Fold sidebjælken ind"} title="Sidebjælke" onClick={() => setValg({ sidebjaelke: ikoner ? "tekst" : "ikoner", fokus: false })}>
-            <PanelLeft className="h-[18px] w-[18px]" />
-          </button>
           <button className="cove-tb-knap" aria-label="Tilbage" title="Tilbage" onClick={() => router.back()}><ArrowLeft className="h-[18px] w-[18px]" /></button>
           <button className="cove-tb-knap" aria-label="Frem" title="Frem" onClick={() => router.forward()}><ArrowRight className="h-[18px] w-[18px]" /></button>
-          <div className="relative">
-            <button className={cn("cove-tb-knap text-[15px] font-semibold", popover === "aa" && "aktiv")} aria-label="Visningsvalg" aria-expanded={popover === "aa"} onClick={() => setPopover(popover === "aa" ? null : "aa")}>
-              <Type className="h-[18px] w-[18px] sm:hidden" /><span className="hidden sm:inline">Aa</span>
-            </button>
-            {popover === "aa" && (
-              <VisningsValg
-                valg={valg}
-                setValg={setValg}
-                onTema={(t) => startTema(() => vaelgTema(t))}
-                luk={() => setPopover(null)}
-              />
-            )}
-          </div>
-          <button className="cove-adresse" onClick={() => { setSoeg(true); setPopover(null); }} aria-label="Søg i kunder, kontakter, salg og ordrer (Ctrl+K)">
-            <Lock className="h-3.5 w-3.5 shrink-0 opacity-70" />
-            <span className="truncate">{adresse}</span>
-          </button>
           <button className="cove-tb-knap" aria-label="Genindlæs" title="Genindlæs" onClick={genindlaes}>
             <RotateCw className={cn("h-[18px] w-[18px]", genindlaeser && "animate-spin")} />
           </button>
@@ -230,6 +207,15 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
 
             <div className="mt-auto flex flex-col gap-1 pt-3">
               {visIndstillinger && <NavRaekke p={{ label: "Indstillinger", href: "/indstillinger", icon: Settings }} on={erAktiv("/indstillinger", sti, sp)} antal={0} />}
+              <button type="button" className="cove-nav-raekke" onClick={() => setSoeg(true)} title="Søg (Ctrl K)">
+                <Search className="h-[19px] w-[19px] shrink-0" />
+                <span className="cove-skjul-ikon flex-1 text-left">Søg</span>
+                <span className="cove-skjul-ikon cove-kbd">Ctrl K</span>
+              </button>
+              <button type="button" className="cove-nav-raekke" onClick={() => setPopover("aa")} title="Udseende">
+                <Type className="h-[19px] w-[19px] shrink-0" />
+                <span className="cove-skjul-ikon">Udseende</span>
+              </button>
               <button type="button" className="cove-nav-raekke" onClick={() => setSupport(true)}>
                 <LifeBuoy className="h-[19px] w-[19px] shrink-0" />
                 <span className="cove-skjul-ikon">Hjælp</span>
@@ -302,6 +288,13 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
       )}
 
       {soeg && <CoveSoeg luk={() => setSoeg(false)} />}
+      {popover === "aa" && (
+        <div className="cove-dialog-bag" onClick={() => setPopover(null)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <VisningsValg valg={valg} setValg={setValg} onTema={(t) => startTema(() => vaelgTema(t))} luk={() => setPopover(null)} somDialog />
+          </div>
+        </div>
+      )}
       {support && <Hjaelp luk={() => setSupport(false)} />}
 
       <div className="lg:hidden">{mobilNav}</div>
@@ -348,9 +341,9 @@ function Segment<T extends string>({ valgt, valg, onValg, label }: { valgt: T; v
   );
 }
 
-function VisningsValg({ valg, setValg, onTema, luk }: { valg: CoveValg; setValg: (v: Partial<CoveValg>) => void; onTema: (t: Tema) => void; luk: () => void }) {
+function VisningsValg({ valg, setValg, onTema, luk, somDialog = false }: { valg: CoveValg; setValg: (v: Partial<CoveValg>) => void; onTema: (t: Tema) => void; luk: () => void; somDialog?: boolean }) {
   return (
-    <div className="cove-popover left-1/2 -translate-x-1/2 w-[320px]" role="dialog" aria-label="Visningsvalg">
+    <div className={somDialog ? "cove-dialog !w-[360px] !p-5" : "cove-popover left-1/2 -translate-x-1/2 w-[320px]"} role="dialog" aria-label="Visningsvalg">
       <div className="text-xs font-semibold uppercase tracking-wide text-[color:var(--cove-tekst-3)] mb-2">Udseende</div>
       <div className="flex flex-col gap-1 mb-3">
         {TEMAER.map((t) => (
@@ -417,7 +410,7 @@ function Hjaelp({ luk }: { luk: () => void }) {
       <div className="cove-dialog" role="dialog" aria-modal="true" aria-labelledby="hjaelp-titel" onClick={(e) => e.stopPropagation()}>
         <h2 id="hjaelp-titel" className="text-xl font-semibold">Hjælp til CRM-Pro</h2>
         <ul className="mt-3 flex flex-col gap-2 text-sm text-[color:var(--cove-tekst-2)]">
-          <li><b className="text-[color:var(--cove-tekst)]">Søg</b> — klik på adressefeltet øverst eller tryk Ctrl K for at finde kunder, kontakter, opportunities og ordrer.</li>
+          <li><b className="text-[color:var(--cove-tekst)]">Søg</b> — klik på Søg i menuen eller tryk Ctrl K for at finde kunder, kontakter, opportunities og ordrer.</li>
           <li><b className="text-[color:var(--cove-tekst)]">Aa</b> — vælg udseende: Cove eller det nordiske design, hvor meget vinduet buer, bevægelse og sidebjælke.</li>
           <li><b className="text-[color:var(--cove-tekst)]">Fokus</b> — knappen nederst til højre giver indholdet hele bredden.</li>
           <li><b className="text-[color:var(--cove-tekst)]">Årsmål og Signaturer</b> — højre kolonne viser årsværdien mod målet og de tilbud, der venter på kundens accept.</li>
