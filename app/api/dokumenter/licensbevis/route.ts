@@ -67,7 +67,8 @@ export async function GET(req: Request) {
       postby: [kunde.zipCode, kunde.city].filter(Boolean).join(" ") || null,
       land: kunde.country,
       cvr: kunde.orgNumber,
-      konto: kunde.accountId,
+      // Idus konto-id ligger på produkterne; kundens gamle konto-id gælder, hvor de ikke har deres eget
+      konto: [...new Set(kunde.customerProducts.map((l) => l.accountId ?? kunde.accountId).filter(Boolean))].join(", ") || null,
     },
     reference,
     udstedt,

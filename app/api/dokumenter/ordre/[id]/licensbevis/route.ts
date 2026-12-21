@@ -88,7 +88,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       navn: produkt?.name ?? l.description,
       bytes: await lavOrdreLicensbevis({
         afsender,
-        kunde,
+        kunde: { ...kunde, konto: [...new Set(cps.map((c) => c?.accountId ?? kunde.konto).filter(Boolean))].join(", ") || kunde.konto },
         ordrenr: dokNr(o),
         leverandoerRef: foerst((x) => x.leverandoerRef),
         leverandoerOrdrenr: o.leverandoerOrdrenr,
