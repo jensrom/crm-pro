@@ -31,7 +31,7 @@ const norm = (s: string) =>
  * (navn, mail, telefon, stilling) og kunder (navn, afdeling, kundenr., by).
  * Matcher en kunde, vises alle dens kontakter. Resultatet grupperes pr. kunde.
  */
-export function KontaktSoeg({ kontakter, start }: { kontakter: SoegKontakt[]; start: string }) {
+export function KontaktSoeg({ kontakter, start, handling }: { kontakter: SoegKontakt[]; start: string; handling?: React.ReactNode }) {
   const [q, setQ] = useState(start);
   const felt = useRef<HTMLInputElement>(null);
   useEffect(() => felt.current?.focus(), []);
@@ -70,7 +70,8 @@ export function KontaktSoeg({ kontakter, start }: { kontakter: SoegKontakt[]; st
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative max-w-xl">
+      <div className="flex flex-wrap items-center gap-3">
+      <div className="relative max-w-xl flex-1 min-w-[240px]">
         <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
         <input
           ref={felt}
@@ -81,6 +82,8 @@ export function KontaktSoeg({ kontakter, start }: { kontakter: SoegKontakt[]; st
           aria-label="Søg i kontakter"
           className="w-full h-10 rounded-lg border border-input bg-background pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         />
+      </div>
+      {handling}
       </div>
 
       {!ord.length ? (

@@ -309,6 +309,31 @@ export async function opretKontakt(kundeId: string, formData: FormData) {
   revalidatePath("/kontakter");
 }
 
+/** Ny kontakt fra Kontakter-siden: kunden vælges i formularen. Bagefter vises kontakten i søgningen. */
+export async function opretKontaktMedKunde(formData: FormData) {
+  await kraevSkriv("kunder");
+  const f = formular(formData);
+  const kundeId = f.tekst("companyId");
+  const fornavn = f.tekst("firstName");
+  const kunde = kundeId ? await db.company.findUnique({ where: { id: kundeId }, select: { id: true } }) : null;
+  if (!kunde || !fornavn) redirect(`/kontakter/ny?fejl=mangler${kundeId ? `&kunde=${kundeId}` : ""}`);
+  const efternavn = f.tekst("lastName") ?? "";
+  await db.contact.create({
+    data: {
+      companyId: kunde.id,
+      firstName: fornavn,
+      lastName: efternavn,
+      email: f.tekst("email"),
+      phone: formaterTelefon(f.tekst("phone")),
+      title: f.tekst("title"),
+      decisionRole: f.valgfrit("decisionRole", BESLUTNINGSROLLER),
+    },
+  });
+  revalidatePath(`/kunder/${kunde.id}`);
+  revalidatePath("/kontakter");
+  redirect(`/kontakter?q=${encodeURIComponent(`${fornavn} ${efternavn}`.trim())}`);
+}
+
 export async function sletKontakt(id: string, kundeId: string) {
   // Kun Administrator og Superadministrator kan slette
   await kraevAdmin();
