@@ -36,7 +36,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const mig = await kraevBruger();
   if (!kanLaese(mig.ret.salg)) redirect("/kunder");
   const aarSiden = new Date(new Date().getFullYear(), new Date().getMonth() - 11, 1);
-  const [{ kunder, indstillinger }, aabneSager, pakker, hotte, udloeb, vundne, forfaldne, tilbudVenter] = await Promise.all([
+  const [{ kunder: alleKunder, indstillinger }, aabneSager, pakker, hotte, udloeb, vundne, forfaldne, tilbudVenter] = await Promise.all([
     hentKunderMedNoegletal(),
     db.deal.findMany({
       where: { stage: { notIn: ["vundet", "tabt"] } },
@@ -57,6 +57,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.activity.count({ where: { completedAt: null, dueDate: { lt: new Date(new Date().setHours(0, 0, 0, 0)) } } }),
     db.order.count({ where: { kind: "tilbud", status: "aaben" } }),
   ]);
+  // Nøgletallene gælder kun aktive kunder
+  const kunder = alleKunder.filter((k) => k.isActive);
   // Påmindelser: udløber inden for 1½ måned (eller er udløbet) og venter stadig på kunden
   const fornyelser = udloeb.filter((r) => AKTIVE_STATUS.includes(r.status) && !r.forlaengesIkke && r.dageTil <= PAAMINDELSE_DAGE);
 

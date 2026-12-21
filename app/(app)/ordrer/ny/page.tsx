@@ -49,7 +49,8 @@ export default async function NyOrdre({
   const kind = type === "tilbud" ? "tilbud" : type === "ordre" ? "ordre" : fornyelse ? "ordre" : "tilbud";
 
   const [kunder, kunde, { familier, uplacerede }] = await Promise.all([
-    db.company.findMany({ where: { isActive: true }, select: { id: true, name: true, department: true, customerNumber: true }, orderBy: [{ name: "asc" }, { department: "asc" }] }),
+    // Også inaktive: en ordre på en inaktiv kunde gør den aktiv igen
+    db.company.findMany({ select: { id: true, name: true, department: true, customerNumber: true, isActive: true }, orderBy: [{ isActive: "desc" }, { name: "asc" }, { department: "asc" }] }),
     kundeId
       ? db.company.findUnique({
           where: { id: kundeId },

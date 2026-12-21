@@ -8,7 +8,6 @@ import { Input, Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { PRIORITET, findKundestatus } from "@/lib/labels";
 import { kroner, millioner, procent, tal } from "@/lib/format";
-import { ProduktChips } from "@/components/kunder/ProduktChips";
 import type { KundeProdukt } from "@/lib/kundeprodukter";
 
 export type { KundeProdukt };
@@ -22,8 +21,8 @@ export type Raekke = {
   country: string;
   industry: string | null;
   produkter: KundeProdukt[];
-  /** Produktnavnene samlet — bruges til sortering */
-  produktTekst: string;
+  /** Har kunden mindst ét aktivt produkt? Vises kun som ja/nej. */
+  harProdukter: boolean;
   seats: number;
   aktive: number;
   udnyttelse: number | null;
@@ -35,16 +34,18 @@ export type Raekke = {
   status: string | null;
   fuld: boolean;
   isHot: boolean;
+  /** Kun inaktive: hvornår kunden blev sat inaktiv (ISO) */
+  inaktivSiden: string | null;
 };
 
-type Noegle = Exclude<keyof Raekke, "produkter">;
+type Noegle = Exclude<keyof Raekke, "produkter" | "inaktivSiden">;
 
 const KOLONNER: { key: Noegle; label: string; tal?: boolean; gruppe?: "kontekst" }[] = [
   { key: "name", label: "Kunde" },
   { key: "status", label: "Tilstand" },
   { key: "country", label: "Land" },
   { key: "industry", label: "Branche" },
-  { key: "produktTekst", label: "Produkter" },
+  { key: "harProdukter", label: "Aktive produkter" },
   { key: "seats", label: "Licenser", tal: true },
   { key: "aktive", label: "Aktive", tal: true },
   { key: "udnyttelse", label: "Udnyt.", tal: true },
@@ -54,7 +55,7 @@ const KOLONNER: { key: Noegle; label: string; tal?: boolean; gruppe?: "kontekst"
   { key: "priority", label: "Prioritet" },
 ];
 
-export function KundeListe({ raekker, initialHotKun = false }: { raekker: Raekke[]; initialHotKun?: boolean }) {
+export function KundeListe({ raekker, initialHotKun = false, inaktive = false }: { raekker: Raekke[]; initialHotKun?: boolean; inaktive?: boolean }) {
   const [soeg, setSoeg] = useState("");
   const [land, setLand] = useState("alle");
   const [branche, setBranche] = useState("alle");
@@ -89,6 +90,7 @@ export function KundeListe({ raekker, initialHotKun = false }: { raekker: Raekke
       if (x == null) return 1;
       if (y == null) return -1;
       if (typeof x === "string" && typeof y === "string") return x.localeCompare(y, "da-DK") * retning;
+      if (typeof x === "boolean" && typeof y === "boolean") return (Number(x) - Number(y)) * retning || a.name.localeCompare(b.name, "da-DK");
       return (Number(x) - Number(y)) * retning;
     });
     return ud;
@@ -167,6 +169,9 @@ export function KundeListe({ raekker, initialHotKun = false }: { raekker: Raekke
                       {r.afdeling && <span className="text-xs font-normal text-muted-foreground">· {r.afdeling}</span>}
                       {r.isHot && <Flame className="h-3.5 w-3.5 text-orange-500 shrink-0" aria-label="Hot" />}
                     </Link>
+                    {r.inaktivSiden && (
+                      <span className="ml-2 text-xs text-muted-foreground">inaktiv siden {new Date(r.inaktivSiden).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" })}</span>
+                    )}
                   </td>
                   <td className="px-3 py-2.5 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -177,7 +182,17 @@ export function KundeListe({ raekker, initialHotKun = false }: { raekker: Raekke
                   <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{r.country}</td>
                   <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{r.industry ?? "–"}</td>
                   <td className="px-3 py-2.5 whitespace-nowrap">
-                    <ProduktChips produkter={r.produkter} />
+                    {r.harProdukter ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs">
+                        <span className="h-2 w-2 rounded-full bg-success shrink-0" aria-hidden />
+                        Ja
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="h-2 w-2 rounded-full border border-muted-foreground/60 shrink-0" aria-hidden />
+                        Nej
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-2.5 text-right tabular">{r.seats}</td>
                   <td className="px-3 py-2.5 text-right tabular">{r.aktive}</td>
@@ -190,7 +205,11 @@ export function KundeListe({ raekker, initialHotKun = false }: { raekker: Raekke
               );
             })}
             {synlige.length === 0 && (
-              <tr><td colSpan={KOLONNER.length} className="px-5 py-10 text-center text-sm text-muted-foreground">Ingen kunder matcher filtrene.</td></tr>
+              <tr>
+                <td colSpan={KOLONNER.length} className="px-5 py-10 text-center text-sm text-muted-foreground">
+                  {raekker.length === 0 && inaktive ? "Ingen inaktive kunder." : "Ingen kunder matcher filtrene."}
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

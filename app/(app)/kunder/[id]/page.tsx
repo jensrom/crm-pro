@@ -17,7 +17,7 @@ import {
   NOTAT_PRIORITET, NOTAT_SPOR, PRIORITET, STADIER,
   findKundestatus, findSpor, label,
 } from "@/lib/labels";
-import { gemLicenslinje, opretKontakt, sletKontakt, sletLicenslinje, skiftHot } from "@/app/actions/kunder";
+import { gemLicenslinje, opretKontakt, saetKundeAktiv, saetKundeInaktiv, sletKontakt, sletLicenslinje, skiftHot } from "@/app/actions/kunder";
 import { Statusboard } from "@/components/kunder/Statusboard";
 import { KundeFaner } from "@/components/kunder/KundeFaner";
 import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
@@ -278,6 +278,11 @@ export default async function KundeSide({
             )}
           </h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {!kunde.isActive && (
+              <span title={kunde.inactiveSince ? `Sat inaktiv ${kunde.inactiveSince.toLocaleDateString("da-DK")}${kunde.inactiveBy ? ` af ${kunde.inactiveBy}` : ""}` : undefined}>
+                <Badge variant="muted">Inaktiv kunde</Badge>
+              </span>
+            )}
             <Badge variant={ks.variant}>{ks.label}</Badge>
             <span className="tabular">{kundeNr(kunde.customerNumber)}</span>
             <span>·</span>
@@ -306,6 +311,13 @@ export default async function KundeSide({
           )}
           {kunderS && <Link href={`/kunder/ny?som=${kunde.id}`} title="Opret en anden afdeling af samme firma som ny kunde"><Button variant="ghost" size="sm">Ny afdeling</Button></Link>}
           {kunderS && <Link href={`/kunder/${kunde.id}/rediger`}><Button variant="secondary" size="sm">Rediger</Button></Link>}
+          {mig?.erAdmin && (
+            <form action={(kunde.isActive ? saetKundeInaktiv : saetKundeAktiv).bind(null, kunde.id)}>
+              <Button variant="ghost" size="sm" type="submit" title={kunde.isActive ? "Flyt kunden til inaktive kunder" : "Flyt kunden tilbage til aktive kunder"}>
+                {kunde.isActive ? "Sæt inaktiv" : "Gør aktiv"}
+              </Button>
+            </form>
+          )}
           {mig?.erAdmin && (
           <Link href={`/kunder/${kunde.id}/slet`}>
             <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-danger">

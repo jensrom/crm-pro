@@ -305,3 +305,29 @@ export async function sletKontakt(id: string, kundeId: string) {
   revalidatePath(`/kunder/${kundeId}`);
   revalidatePath("/kontakter");
 }
+
+/** Svar på forslaget om at sætte en kunde inaktiv. Kun admin. */
+export async function saetKundeInaktiv(id: string) {
+  const mig = await kraevAdmin();
+  await db.company.update({
+    where: { id },
+    data: { isActive: false, isHot: false, hotSince: null, hotSetBy: null, inactiveSince: new Date(), inactiveBy: mig.initials, inactiveAskDismissedAt: null },
+  });
+  revalidatePath("/", "layout");
+  opfrisk(id);
+}
+
+/** "Behold aktiv": spørg ikke igen, før kunden har haft et produkt og mistet det. */
+export async function beholdKundeAktiv(id: string) {
+  await kraevAdmin();
+  await db.company.update({ where: { id }, data: { inactiveAskDismissedAt: new Date() } });
+  revalidatePath("/", "layout");
+}
+
+/** Flyt en inaktiv kunde tilbage til de aktive i hånden (sker ellers selv ved ny ordre/kontrakt/produkt). */
+export async function saetKundeAktiv(id: string) {
+  await kraevAdmin();
+  await db.company.update({ where: { id }, data: { isActive: true, inactiveSince: null, inactiveBy: null, inactiveAskDismissedAt: new Date() } });
+  revalidatePath("/", "layout");
+  opfrisk(id);
+}

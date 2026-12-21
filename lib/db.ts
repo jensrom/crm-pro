@@ -43,6 +43,30 @@ function stempl(args: any, operation: string, initialer: string) {
   return { ...args, data: paa(args.data) };
 }
 
+/**
+ * Ny ordre, kontrakt eller produkt på en kunde gør automatisk kunden aktiv igen
+ * — uden at nogen skal huske det. Samtidig glemmes et tidligere "behold aktiv",
+ * så systemet spørger forfra, hvis kunden en dag mister sine produkter igen.
+ */
+const GENAKTIVERENDE = new Set(["Order", "Contract", "CustomerProduct"]);
+
+/** Hvilke kunder rører denne skrivning? Læses fra resultatet, ellers fra data. */
+function berorteKunder(operation: string, args: any, resultat: any): string[] {
+  const fraData = (d: any) => d?.companyId ?? d?.company?.connect?.id ?? null;
+  const ider: unknown[] =
+    operation === "createMany"
+      ? (Array.isArray(args?.data) ? args.data : [args?.data]).map(fraData)
+      : [resultat?.companyId ?? fraData(operation === "upsert" ? args?.create : args?.data)];
+  return [...new Set(ider.filter((x): x is string => typeof x === "string"))];
+}
+
+/** Opretter skrivningen et produkt/en kontrakt/ordre — eller genåbner den en produktlinje? */
+function erGenaktiverende(model: string, operation: string, args: any) {
+  if (!GENAKTIVERENDE.has(model)) return false;
+  if (operation === "create" || operation === "createMany" || operation === "upsert") return true;
+  return model === "CustomerProduct" && operation === "update" && args?.data?.isActive === true;
+}
+
 function lavKlient() {
   const basis = new PrismaClient();
 
@@ -50,11 +74,25 @@ function lavKlient() {
     query: {
       $allModels: {
         async $allOperations({ model, operation, args, query }) {
+          let initialer: string | null = null;
+          let resultat: unknown;
           if (model && STEMPLEDE.has(model) && SKRIVNINGER.has(operation)) {
-            const initialer = await nuvaerendeInitialer();
-            if (initialer) return query(stempl(args, operation, initialer));
+            initialer = await nuvaerendeInitialer();
+            resultat = await query(initialer ? stempl(args, operation, initialer) : args);
+          } else {
+            resultat = await query(args);
           }
-          return query(args);
+
+          if (model && erGenaktiverende(model, operation, args)) {
+            const ider = berorteKunder(operation, args, resultat);
+            if (ider.length) {
+              await basis.company.updateMany({
+                where: { id: { in: ider }, OR: [{ isActive: false }, { inactiveAskDismissedAt: { not: null } }] },
+                data: { isActive: true, inactiveSince: null, inactiveBy: null, inactiveAskDismissedAt: null, ...(initialer ? { updatedBy: initialer } : {}) },
+              });
+            }
+          }
+          return resultat;
         },
       },
     },
