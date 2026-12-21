@@ -183,7 +183,7 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
         {/* Vinduet: sidebjælke · midte · højre kolonne */}
         <div className="cove-vindue">
           <aside className="cove-panel cove-sidebjaelke" aria-label="Hovedmenu">
-            <Link href="/dashboard" className="cove-firma" title={`CRM-Pro · ${brand.subtitle ?? "Idus Online · DK & FO"}`}>
+            <Link href="/dashboard" className="cove-firma" title={brand.subtitle ? `CRM-Pro · ${brand.subtitle}` : "CRM-Pro"}>
               {brand.logo ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img src={brand.logo} alt="" className="h-10 w-10 rounded-full object-contain bg-white/90 p-1 shrink-0" />
@@ -192,7 +192,7 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
               )}
               <span className="cove-skjul-ikon min-w-0 flex-1">
                 <span className="block text-[15px] font-bold leading-tight truncate">CRM-Pro</span>
-                <span className="block text-xs text-[color:var(--cove-tekst-3)] truncate">{brand.subtitle ?? "Idus Online · DK & FO"}</span>
+                {brand.subtitle && <span className="block text-xs text-[color:var(--cove-tekst-3)] truncate">{brand.subtitle}</span>}
               </span>
               <ChevronDown className="cove-skjul-ikon h-4 w-4 text-[color:var(--cove-tekst-3)] shrink-0" />
             </Link>

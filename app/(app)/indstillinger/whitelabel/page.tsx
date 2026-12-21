@@ -27,7 +27,7 @@ export default async function WhitelabelSide({
   await kraevSuperAdmin();
   const { besked, fejl } = await searchParams;
   const i = await hentIndstillinger();
-  const undertekst = i.brandSubtitle ?? "Idus Online · DK & FO";
+  const undertekst = i.brandSubtitle ?? null;
   const maerke = (i.brandMarkText ?? "CP").slice(0, 3);
 
   return (
@@ -49,7 +49,7 @@ export default async function WhitelabelSide({
       <Card>
         <CardHeader
           title="Logo og undertekst"
-          description="Logo og undertekst i sidebjælken. Navnet CRM-Pro står fast. Baggrund og glas styres under Udseende."
+          description="Logo og undertekst i sidebjælken. Navnet CRM-Pro står fast. Tom undertekst = ingen undertekst."
         />
         <CardBody>
           <form action={gemWhitelabel} className="flex flex-col gap-5">
