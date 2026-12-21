@@ -1,3 +1,4 @@
+import { kraevOpsaetning } from "@/lib/auth";
 import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
 import { sikrAfdelinger } from "@/lib/afdelinger";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -60,6 +61,7 @@ function ProfilFelter({ p, fx }: { p?: Profil; fx: string }) {
 export const dynamic = "force-dynamic";
 
 export default async function DokumentIndstillinger({ searchParams }: { searchParams: Promise<{ besked?: string; fejl?: string }> }) {
+  await kraevOpsaetning();
   try { await sikrAfdelinger(); } catch { /* må ikke vælte siden */ }
   const { besked, fejl } = await searchParams;
   const [s, profiler] = await Promise.all([

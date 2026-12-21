@@ -1,3 +1,4 @@
+import { kraevOpsaetning } from "@/lib/auth";
 import Link from "next/link";
 import { AlertTriangle, Package, Pencil, Trash2 } from "lucide-react";
 import { Card, CardBody, CardHeader, EmptyState } from "@/components/ui/card";
@@ -23,6 +24,7 @@ export default async function ProduktIndstillinger({
 }: {
   searchParams: Promise<{ slet?: string; besked?: string; navn?: string; fejl?: string }>;
 }) {
+  await kraevOpsaetning();
   const { slet, besked, navn, fejl } = await searchParams;
 
   const produkter = await db.product.findMany({

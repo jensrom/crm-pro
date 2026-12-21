@@ -3,7 +3,7 @@
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { kraevAdmin, kraevSuperAdmin } from "@/lib/auth";
+import { kraevSuperAdmin, kraevOpsaetning } from "@/lib/auth";
 import { gyldigBaggrund, gyldigStyrke } from "@/lib/baggrunde";
 import { tal, tekst } from "@/lib/formular";
 import { formaterTelefon } from "@/lib/telefon";
@@ -102,7 +102,7 @@ export async function gemDatagrundlag(formData: FormData) {
 
 /** Afsenderoplysninger og standardtekster til licensbevis og ordrebekræftelse. */
 export async function gemDokumentindstillinger(formData: FormData) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const moms = tekst(formData.get("docVatRate"));
   const n = moms == null ? null : Number(moms.replace(",", "."));
   await db.settings.upsert({
@@ -151,7 +151,7 @@ function profilData(formData: FormData) {
 }
 
 export async function opretAfsenderprofil(formData: FormData) {
-  const mig = await kraevSuperAdmin();
+  const mig = await kraevOpsaetning();
   const name = tekst(formData.get("name"));
   if (!name) redirect(`${DOK}?fejl=profil-navn`);
   const isDefault = formData.get("isDefault") === "on" || (await db.senderProfile.count()) === 0;
@@ -168,7 +168,7 @@ export async function opretAfsenderprofil(formData: FormData) {
 }
 
 export async function gemAfsenderprofil(id: string, formData: FormData) {
-  const mig = await kraevSuperAdmin();
+  const mig = await kraevOpsaetning();
   const name = tekst(formData.get("name"));
   if (!name) redirect(`${DOK}?fejl=profil-navn#profiler`);
   const isDefault = formData.get("isDefault") === "on";
@@ -186,7 +186,7 @@ export async function gemAfsenderprofil(id: string, formData: FormData) {
 
 /** Sletter profilen. Brugere og dokumenter der pegede på den, falder tilbage til standardprofilen. */
 export async function sletAfsenderprofil(id: string) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   await db.senderProfile.delete({ where: { id } });
   revalidatePath(DOK);
   revalidatePath("/indstillinger/brugere");
@@ -195,7 +195,7 @@ export async function sletAfsenderprofil(id: string) {
 
 /** Indstillinger → Salg → Årsmål: målet for samlet årsværdi, som Cove-gaugen måler imod. Tomt felt fjerner målet. */
 export async function gemAarsmaal(formData: FormData) {
-  const mig = await kraevAdmin();
+  const mig = await kraevOpsaetning();
   const maal = tal(formData.get("maal"));
   const data = { revenueTarget: maal != null && maal > 0 ? Math.round(maal) : null, updatedBy: mig.initials };
   await db.settings.upsert({ where: { id: "singleton" }, update: data, create: { id: "singleton", ...data } });

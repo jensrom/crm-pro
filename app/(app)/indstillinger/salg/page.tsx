@@ -1,3 +1,4 @@
+import { kraevOpsaetning } from "@/lib/auth";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 
 /** Indstillinger → Salg: hurtigteksterne til tilstandsloggen og mailen om fornyelse. */
 export default async function SalgsIndstillinger({ searchParams }: { searchParams: Promise<{ gemt?: string }> }) {
+  await kraevOpsaetning();
   const [tekster, mail, aar, { gemt }] = await Promise.all([hentLogSkabeloner(false), hentFornyelsesmail(), hentAarsmaal(), searchParams]);
   const erStandard = mail.emne === STANDARD_EMNE && mail.tekst === STANDARD_TEKST;
 

@@ -6,7 +6,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { kraevLeads, kraevSkriv, kraevSuperAdmin, kraevAdmin } from "@/lib/auth";
+import { kraevLeads, kraevSkriv, kraevSuperAdmin, kraevAdmin, kraevOpgaver } from "@/lib/auth";
 import { formular, type Formular } from "@/lib/formular";
 import { AKTIVITETSTYPER, STADIER } from "@/lib/labels";
 import { STADIE_SANDSYNLIGHED, afsluttetDage, erAfsluttet, stadieLabel } from "@/lib/pipeline";
@@ -133,7 +133,8 @@ export async function opretAktivitet(formData: FormData) {
 }
 
 export async function skiftAktivitet(id: string, faerdig: boolean) {
-  await kraevSkriv("salg");
+  // Behandle opgaver: alle roller, også Læser
+  await kraevOpgaver();
   const a = await db.activity.update({ where: { id }, data: { completedAt: faerdig ? new Date() : null } });
   opfriskAktiviteter(a.companyId);
 }

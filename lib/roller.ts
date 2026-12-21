@@ -15,11 +15,11 @@
  */
 
 export const ROLLER = [
-  { key: "superadmin",    label: "Superadministrator", beskrivelse: "Alt — inkl. systemindstillinger" },
-  { key: "admin",         label: "Administrator",      beskrivelse: "Læse og skrive i alt · kan slette" },
-  { key: "saelger_plus",  label: "Sælger+",            beskrivelse: "Som Sælger" },
-  { key: "saelger",       label: "Sælger",             beskrivelse: "Hele salget: kunder, tilbud, ordrer, fornyelser og tilkøb · kan ikke slette" },
-  { key: "intern_salg",   label: "Intern salg",        beskrivelse: "Bestiller hos leverandører · styrer Klar til intern salg · læse i salg og kunder" },
+  { key: "superadmin",  label: "Superadministrator", beskrivelse: "Alt — også systemindstillinger: brugere, whitelabel, eksport, demomiljø og database" },
+  { key: "admin",       label: "Administrator",      beskrivelse: "Hele salget, kan slette og sætte kunder inaktive · styrer katalog, priser, årsmål, hurtigtekster og dokumenter" },
+  { key: "saelger",     label: "Sælger",             beskrivelse: "Hele salget fra lead til ordre: kunder, kontakter, tilbud, fornyelser og tilkøb · kan ikke slette" },
+  { key: "intern_salg", label: "Intern salg",        beskrivelse: "Ser alt · behandler ordrer i Intern salg (bestilling, status, licensdata)" },
+  { key: "laeser",      label: "Læser",              beskrivelse: "Ser kunder, salg, ordrer og kalender · kan krydse aktiviteter af, men ikke ændre data" },
 ] as const;
 
 export type Rolle = (typeof ROLLER)[number]["key"];
@@ -29,26 +29,38 @@ export type Niveau = "ingen" | "laes" | "skriv";
 export type Rettigheder = {
   salg: Niveau;
   kunder: Niveau;
-  /** Må oprette leads, salgsnotater og logbogsposter (også en ren Sælger). */
+  /** Må oprette leads, salgsnotater og logbogsposter. */
   leads: boolean;
-  /** Systemindstillinger: brugere, katalog, dokumenter, whitelabel, eksport. */
+  /** Systemindstillinger: brugere, whitelabel, eksport, demomiljø, database. Kun Superadministrator. */
   indstillinger: boolean;
+  /** Forretningsopsætning: katalog og priser, årsmål, hurtigtekster, fornyelsesmail, dokumenter. */
+  opsaetning: boolean;
   /** Klar til intern salg: bestilling, status og licensdata på godkendte ordrer. */
   intern: boolean;
+  /** Må krydse aktiviteter af (behandle opgaver). Alle roller. */
+  opgaver: boolean;
 };
 
+/**
+ * Tre lag:
+ *   læse/behandle  — Læser, Intern salg
+ *   salg           — Sælger
+ *   administration — Administrator (uden systemindstillinger), Superadministrator (alt)
+ */
 const MATRIX: Record<Rolle, Rettigheder> = {
-  superadmin:    { salg: "skriv", kunder: "skriv", leads: true,  indstillinger: true,  intern: true },
-  admin:         { salg: "skriv", kunder: "skriv", leads: true,  indstillinger: false, intern: true },
-  saelger_plus:  { salg: "skriv", kunder: "skriv", leads: true,  indstillinger: false, intern: false },
-  // Sælger kan gennemføre et salg fra ende til anden (kunde, kontakter, tilbud, ordre,
-  // fornyelse, tilkøb, opgradering, send til intern salg). Sletning kræver altid admin.
-  saelger:       { salg: "skriv", kunder: "skriv", leads: true,  indstillinger: false, intern: false },
-  intern_salg:   { salg: "laes",  kunder: "laes",  leads: false, indstillinger: false, intern: true },
+  superadmin:  { salg: "skriv", kunder: "skriv", leads: true,  indstillinger: true,  opsaetning: true,  intern: true,  opgaver: true },
+  admin:       { salg: "skriv", kunder: "skriv", leads: true,  indstillinger: false, opsaetning: true,  intern: true,  opgaver: true },
+  // Sælger kan gennemføre et salg fra ende til anden. Sletning kræver altid administrator.
+  saelger:     { salg: "skriv", kunder: "skriv", leads: true,  indstillinger: false, opsaetning: false, intern: false, opgaver: true },
+  intern_salg: { salg: "laes",  kunder: "laes",  leads: false, indstillinger: false, opsaetning: false, intern: true,  opgaver: true },
+  laeser:      { salg: "laes",  kunder: "laes",  leads: false, indstillinger: false, opsaetning: false, intern: false, opgaver: true },
 };
 
-/** Roller der er fjernet sammen med teknikdelen — brugerne behandles som Sælger. */
-const FJERNEDE_ROLLER: Record<string, Rolle> = { tekniker: "saelger", tekniker_plus: "saelger" };
+/**
+ * Roller der ikke findes længere. Sælger+ havde præcis samme rettigheder som
+ * Sælger; Tekniker og Tekniker+ forsvandt med teknikdelen.
+ */
+const FJERNEDE_ROLLER: Record<string, Rolle> = { saelger_plus: "saelger", tekniker: "saelger", tekniker_plus: "saelger" };
 
 /**
  * Ældre brugere har rollen "bruger" fra før rollemodellen. De havde fuld
@@ -56,7 +68,7 @@ const FJERNEDE_ROLLER: Record<string, Rolle> = { tekniker: "saelger", tekniker_p
  * superadministrator giver dem en ny rolle.
  */
 export function normaliserRolle(rolle: string | null | undefined): Rolle {
-  if (rolle && rolle in MATRIX) return rolle as Rolle;
+  if (rolle && Object.hasOwn(MATRIX, rolle)) return rolle as Rolle;
   if (rolle && rolle in FJERNEDE_ROLLER) return FJERNEDE_ROLLER[rolle];
   return "admin";
 }
@@ -69,7 +81,7 @@ export const kanLaese = (n: Niveau) => n !== "ingen";
 export const kanSkrive = (n: Niveau) => n === "skriv";
 
 export function tolkRolle(v: FormDataEntryValue | null): Rolle {
-  return typeof v === "string" && v in MATRIX ? (v as Rolle) : "saelger";
+  return typeof v === "string" && Object.hasOwn(MATRIX, v) ? (v as Rolle) : "saelger";
 }
 
 export function rolleNavn(rolle: string) {

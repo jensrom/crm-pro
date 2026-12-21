@@ -1,3 +1,4 @@
+import { kraevOpsaetning } from "@/lib/auth";
 import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
 import Link from "next/link";
 import { AlertTriangle, Boxes, CalendarClock, Check, Package, Plus, Tag, Trash2, X } from "lucide-react";
@@ -58,6 +59,7 @@ export default async function KatalogSide({
 }: {
   searchParams: Promise<{ produkt?: string; licens?: string; ny?: string; besked?: string; fejl?: string; model?: string }>;
 }) {
+  await kraevOpsaetning();
   const { produkt, licens, ny, besked, fejl, model } = await searchParams;
   await sikrVarenumre();
 

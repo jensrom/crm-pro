@@ -1,3 +1,4 @@
+import { kraevSuperAdmin } from "@/lib/auth";
 import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
 import Link from "next/link";
 import { AlertTriangle, Crown, KeyRound, ShieldCheck, Trash2, UserPlus } from "lucide-react";
@@ -36,6 +37,7 @@ export default async function BrugerSide({
 }: {
   searchParams: Promise<{ rediger?: string; besked?: string; fejl?: string }>;
 }) {
+  await kraevSuperAdmin();
   const { rediger, besked, fejl } = await searchParams;
   // Faste afdelinger (se lib/afdelinger.ts) skal altid kunne vælges.
   try { await sikrAfdelinger(); } catch { /* må ikke vælte siden */ }
@@ -82,7 +84,10 @@ export default async function BrugerSide({
                       <td className="px-5 py-2 text-xs text-muted-foreground">
                         {[
                           ret.indstillinger && "Systemindstillinger",
-                          ret.leads && ret.salg !== "skriv" && "Oprette leads og salgsnoter",
+                          ret.opsaetning && "Katalog, priser, årsmål, hurtigtekster og dokumenter",
+                          ["admin", "superadmin"].includes(r.key) && "Slette · sætte kunder inaktive",
+                          ret.intern && "Intern salg",
+                          ret.opgaver && ret.salg !== "skriv" && "Krydse aktiviteter af",
                         ].filter(Boolean).join(" · ") || "–"}
                       </td>
                     </tr>

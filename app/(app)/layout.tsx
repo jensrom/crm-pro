@@ -41,7 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const omraader = { salg: kanLaese(bruger.ret.salg) };
   const indhold = <SletRetProvider admin={bruger.erAdmin} superadmin={bruger.erSuperAdmin}>{children}</SletRetProvider>;
   const mobilNav = (
-    <MobilNav brand={brand} hotAntal={hotAntal} visIndstillinger={bruger.ret.indstillinger} omraader={omraader} bruger={bruger} />
+    <MobilNav brand={brand} hotAntal={hotAntal} visIndstillinger={bruger.ret.indstillinger || bruger.ret.opsaetning} omraader={omraader} bruger={bruger} />
   );
 
   // ---------- Cove: svævende glasvindue — det eneste udseende ----------
@@ -57,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           brand={brand}
           bruger={{ initials: bruger.initials, name: bruger.name }}
           omraader={omraader}
-          visIndstillinger={bruger.ret.indstillinger}
+          visIndstillinger={bruger.ret.indstillinger || bruger.ret.opsaetning}
           hotAntal={hotAntal}
           sidebjaelke={sidebjaelke}
           valg={laesCoveValg(kiks.get(COVE_KIKS)?.value)}
@@ -65,7 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <HoejreKolonne
               aarsmaal={aarsmaal}
               signaturer={signaturer}
-              kanJustere={bruger.ret.indstillinger}
+              kanJustere={bruger.ret.opsaetning}
               kanPaaminde={kanSkrive(bruger.ret.salg)}
             />
           }

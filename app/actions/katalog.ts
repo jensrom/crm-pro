@@ -5,7 +5,7 @@
  * Alt her kræver superadministrator.
  */
 import { db } from "@/lib/db";
-import { kraevSuperAdmin } from "@/lib/auth";
+import { kraevOpsaetning } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { erEngang } from "@/lib/katalog";
@@ -55,7 +55,7 @@ async function varenummer(id: string | null, familyId: string | null, navn: stri
 // ---------- Produkter (familier) ----------
 
 export async function opretProduktFamilie(formData: FormData) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const name = tekst(formData.get("name"));
   if (!name) redirect(`${KAT}?fejl=navn`);
   const sidste = await db.productFamily.findFirst({ orderBy: { sortOrder: "desc" } });
@@ -71,7 +71,7 @@ export async function opretProduktFamilie(formData: FormData) {
 }
 
 export async function gemProduktFamilie(id: string, formData: FormData) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const name = tekst(formData.get("name"));
   const foer = await db.productFamily.findUnique({ where: { id }, include: { products: { select: { id: true, name: true, sku: true } } } });
   if (!foer) redirect(`${KAT}?fejl=findes-ikke`);
@@ -107,7 +107,7 @@ export async function gemProduktFamilie(id: string, formData: FormData) {
 
 /** Et produkt kan kun slettes, når der ikke længere ligger licenser under det. */
 export async function sletProduktFamilie(id: string) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const antal = await db.product.count({ where: { familyId: id } });
   if (antal > 0) redirect(`${KAT}?produkt=${id}&fejl=har-licenser`);
   await db.productFamily.delete({ where: { id } });
@@ -118,7 +118,7 @@ export async function sletProduktFamilie(id: string) {
 // ---------- Licenser ----------
 
 export async function opretLicens(formData: FormData) {
-  const mig = await kraevSuperAdmin();
+  const mig = await kraevOpsaetning();
   const name = tekst(formData.get("name"));
   const familyId = tekst(formData.get("familyId"));
   if (!name || !familyId) redirect(`${KAT}?fejl=licens-mangler`);
@@ -156,7 +156,7 @@ export async function opretLicens(formData: FormData) {
  * prisændring, så historikken bevares.
  */
 export async function gemLicens(id: string, formData: FormData) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const name = tekst(formData.get("name"));
   const familyId = tekst(formData.get("familyId"));
   const foer = await db.product.findUnique({ where: { id } });
@@ -203,7 +203,7 @@ export async function gemLicens(id: string, formData: FormData) {
  * Kunder med en aftalt pris på deres linje berøres ikke — de følger ikke listeprisen.
  */
 export async function aendrPris(id: string, formData: FormData) {
-  const mig = await kraevSuperAdmin();
+  const mig = await kraevOpsaetning();
   const p = await db.product.findUnique({ where: { id } });
   if (!p) redirect(`${KAT}?fejl=findes-ikke`);
 
@@ -234,7 +234,7 @@ export async function aendrPris(id: string, formData: FormData) {
 
 /** Fortryder en planlagt prisændring, der endnu ikke er trådt i kraft. */
 export async function annullerPrisaendring(prisId: string) {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const pp = await db.productPrice.findUnique({ where: { id: prisId } });
   if (!pp) redirect(KAT);
   if (pp.appliedAt == null) await db.productPrice.delete({ where: { id: prisId } });
@@ -247,7 +247,7 @@ export async function annullerPrisaendring(prisId: string) {
  * nummeret). Kaldes når kataloget vises, så gamle data bliver ryddet op.
  */
 export async function sikrVarenumre() {
-  await kraevSuperAdmin();
+  await kraevOpsaetning();
   const alle = await db.product.findMany({ include: { family: { select: { name: true } } }, orderBy: { createdAt: "asc" } });
   const brugt = new Set<string>();
   for (const p of alle) {

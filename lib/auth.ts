@@ -109,6 +109,20 @@ export async function kraevSuperAdmin(): Promise<Session> {
   return s;
 }
 
+/** Forretningsopsætning (katalog, priser, årsmål, hurtigtekster, dokumenter): Administrator og Superadministrator. */
+export async function kraevOpsaetning(): Promise<Session> {
+  const s = await kraevBruger();
+  if (!s.ret.opsaetning) redirect("/ingen-adgang");
+  return s;
+}
+
+/** Krydse aktiviteter af: alle roller (også Læser). */
+export async function kraevOpgaver(): Promise<Session> {
+  const s = await kraevBruger();
+  if (!s.ret.opgaver) redirect("/ingen-adgang");
+  return s;
+}
+
 // ---------- Områder ----------
 
 export type Omraade = "salg" | "kunder";
