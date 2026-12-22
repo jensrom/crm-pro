@@ -3,7 +3,8 @@
 import { formaterTelefon } from "@/lib/telefon";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { hashPin, kraevSuperAdmin, ryddSession, saetSession, tjekPin } from "@/lib/auth";
+import { hashPin, kraevSuperAdmin, ryddSession, saetSession, tjekPin, tjekPinUdenBruger } from "@/lib/auth";
+import { ipErSpaerret, klientIp, logHaendelse, spaerreMinutter, svagPin } from "@/lib/sikkerhed";
 import { tolkRolle } from "@/lib/roller";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -13,9 +14,8 @@ import { TEMA_KIKS, gyldigtTema } from "@/lib/tema";
 
 const PIN_MOENSTER = /^\d{4,8}$/;
 
-/** Efter så mange forkerte PIN-forsøg i træk spærres brugeren et stykke tid. */
+/** Efter så mange forkerte PIN-forsøg i træk spærres brugeren — 15 min første gang, derefter dobbelt så længe hver gang (højst 24 t). */
 const MAKS_FORSOEG = 5;
-const SPAERRING_MIN = 15;
 
 /**
  * Førstegangsopsætningen er åben, så længe der ingen brugere er. På internettet
@@ -29,30 +29,42 @@ function opsaetningskodeOk(kode: string | null) {
 }
 
 export async function logInd(formData: FormData) {
-  const initialer = tekst(formData.get("initials"))?.toUpperCase();
-  const pin = tekst(formData.get("pin"));
+  const initialer = tekst(formData.get("initials"))?.toUpperCase().slice(0, 12);
+  const pin = tekst(formData.get("pin"))?.slice(0, 16);
   if (!initialer || !pin) redirect("/login?fejl=mangler");
+
+  // For mange forkerte logins fra samme netværk, uanset initialer
+  if (await ipErSpaerret(await klientIp())) {
+    await logHaendelse("ip-spaerret", { initials: initialer });
+    redirect("/login?fejl=spaerret");
+  }
 
   const bruger = await db.user.findUnique({ where: { initials: initialer } });
   if (bruger?.lockedUntil && bruger.lockedUntil > new Date()) redirect("/login?fejl=spaerret");
 
-  // Samme svar uanset om det er initialerne eller PIN'en der er forkert.
-  if (!bruger || !bruger.isActive || !tjekPin(pin, bruger.pinHash)) {
+  // Samme svar — og samme svartid — uanset om det er initialerne eller PIN'en der er forkert.
+  const pinOk = bruger ? tjekPin(pin, bruger.pinHash) : tjekPinUdenBruger(pin);
+  if (!bruger || !bruger.isActive || !pinOk) {
+    await logHaendelse("login-fejl", { userId: bruger?.id, initials: initialer });
     if (bruger) {
       const forsoeg = bruger.failedLogins + 1;
+      const spaer = forsoeg >= MAKS_FORSOEG;
+      const minutter = spaerreMinutter(bruger.lockouts);
       await db.user.update({
         where: { id: bruger.id },
         data: {
-          failedLogins: forsoeg >= MAKS_FORSOEG ? 0 : forsoeg,
-          ...(forsoeg >= MAKS_FORSOEG ? { lockedUntil: new Date(Date.now() + SPAERRING_MIN * 60_000) } : {}),
+          failedLogins: spaer ? 0 : forsoeg,
+          ...(spaer ? { lockedUntil: new Date(Date.now() + minutter * 60_000), lockouts: { increment: 1 } } : {}),
         },
       });
+      if (spaer) await logHaendelse("login-spaerret", { userId: bruger.id, initials: bruger.initials, detail: `${minutter} min` });
     }
     redirect("/login?fejl=forkert");
   }
 
-  await db.user.update({ where: { id: bruger.id }, data: { lastLoginAt: new Date(), failedLogins: 0, lockedUntil: null } });
-  await saetSession(bruger.id, bruger.initials);
+  await db.user.update({ where: { id: bruger.id }, data: { lastLoginAt: new Date(), failedLogins: 0, lockouts: 0, lockedUntil: null } });
+  await logHaendelse("login-ok", { userId: bruger.id, initials: bruger.initials });
+  await saetSession(bruger.id, bruger.initials, bruger.sessionVersion);
   // Brugerens udseende følger med til den enhed der logges ind på
   (await cookies()).set(TEMA_KIKS, gyldigtTema(bruger.uiTheme), { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
   redirect("/dashboard");
@@ -72,7 +84,7 @@ export async function opretFoersteAdmin(formData: FormData) {
   const navn = tekst(formData.get("name"));
   const pin = tekst(formData.get("pin"));
   if (!initialer || !navn || !pin) redirect("/opsaetning?fejl=mangler");
-  if (!PIN_MOENSTER.test(pin)) redirect("/opsaetning?fejl=pin");
+  if (!PIN_MOENSTER.test(pin) || svagPin(pin)) redirect("/opsaetning?fejl=pin");
 
   const bruger = await db.user.create({
     data: {
@@ -84,22 +96,24 @@ export async function opretFoersteAdmin(formData: FormData) {
       pinHash: hashPin(pin),
     },
   });
-  await saetSession(bruger.id, bruger.initials);
+  await logHaendelse("bruger-oprettet", { userId: bruger.id, initials: bruger.initials, detail: "første superadministrator" });
+  await saetSession(bruger.id, bruger.initials, bruger.sessionVersion);
   redirect("/dashboard");
 }
 
 // ---------- Administration ----------
 
 export async function opretBruger(formData: FormData) {
-  await kraevSuperAdmin();
+  const mig = await kraevSuperAdmin();
   const initialer = tekst(formData.get("initials"))?.toUpperCase();
   const navn = tekst(formData.get("name"));
   const pin = tekst(formData.get("pin"));
-  if (!initialer || !navn || !pin) redirect("/indstillinger/brugere?fejl=mangler");
-  if (!PIN_MOENSTER.test(pin)) redirect("/indstillinger/brugere?fejl=pin");
+  if (!initialer || !navn || !pin) redirect("/indstillinger/brugere/ny?fejl=mangler");
+  if (!PIN_MOENSTER.test(pin)) redirect("/indstillinger/brugere/ny?fejl=pin");
+  if (svagPin(pin)) redirect("/indstillinger/brugere/ny?fejl=svag-pin");
 
   const findes = await db.user.findUnique({ where: { initials: initialer } });
-  if (findes) redirect("/indstillinger/brugere?fejl=initialer");
+  if (findes) redirect("/indstillinger/brugere/ny?fejl=initialer");
 
   await db.user.create({
     data: {
@@ -114,12 +128,13 @@ export async function opretBruger(formData: FormData) {
       pinHash: hashPin(pin),
     },
   });
+  await logHaendelse("bruger-oprettet", { userId: mig.id, initials: mig.initials, detail: `${initialer} som ${tolkRolle(formData.get("role"))}` });
   revalidatePath("/indstillinger/brugere");
   redirect("/indstillinger/brugere?besked=oprettet");
 }
 
 export async function gemBruger(id: string, formData: FormData) {
-  await kraevSuperAdmin();
+  const mig = await kraevSuperAdmin();
   const navn = tekst(formData.get("name"));
   const nyRolle = tolkRolle(formData.get("role"));
   const aktiv = formData.get("isActive") === "on";
@@ -131,9 +146,15 @@ export async function gemBruger(id: string, formData: FormData) {
     if (andre === 0) redirect("/indstillinger/brugere?fejl=sidste-admin");
   }
 
+  const foer = await db.user.findUnique({ where: { id }, select: { role: true, isActive: true, initials: true } });
+  if (!foer) redirect("/indstillinger/brugere");
+  // Ny rolle eller deaktivering virker med det samme — også på enheder, der allerede er logget ind.
+  const nyeRettigheder = foer.role !== nyRolle || foer.isActive !== aktiv;
+
   await db.user.update({
     where: { id },
     data: {
+      ...(nyeRettigheder ? { sessionVersion: { increment: 1 } } : {}),
       name: navn ?? "Uden navn",
       email: tekst(formData.get("email")),
       phone: formaterTelefon(tekst(formData.get("phone"))),
@@ -144,15 +165,27 @@ export async function gemBruger(id: string, formData: FormData) {
       isActive: aktiv,
     },
   });
+  if (nyeRettigheder) {
+    const hvad = [foer.role !== nyRolle ? `rolle ${foer.role} → ${nyRolle}` : "", foer.isActive !== aktiv ? (aktiv ? "aktiveret" : "deaktiveret") : ""].filter(Boolean).join(", ");
+    await logHaendelse("bruger-aendret", { userId: mig.id, initials: mig.initials, detail: `${foer.initials}: ${hvad}` });
+  }
   revalidatePath("/indstillinger/brugere");
   redirect("/indstillinger/brugere?besked=gemt");
 }
 
 export async function nulstilPin(id: string, formData: FormData) {
-  await kraevSuperAdmin();
+  const mig = await kraevSuperAdmin();
   const pin = tekst(formData.get("pin"));
   if (!pin || !PIN_MOENSTER.test(pin)) redirect("/indstillinger/brugere?fejl=pin");
-  await db.user.update({ where: { id }, data: { pinHash: hashPin(pin) } });
+  if (svagPin(pin)) redirect("/indstillinger/brugere?fejl=svag-pin");
+  // Ny PIN logger brugeren ud alle steder og ophæver en eventuel spærring.
+  const b = await db.user.update({
+    where: { id },
+    data: { pinHash: hashPin(pin), sessionVersion: { increment: 1 }, failedLogins: 0, lockouts: 0, lockedUntil: null },
+    select: { initials: true },
+  });
+  await logHaendelse("pin-nulstillet", { userId: mig.id, initials: mig.initials, detail: b.initials });
+  revalidatePath("/indstillinger/brugere");
   redirect("/indstillinger/brugere?besked=pin");
 }
 
@@ -161,7 +194,35 @@ export async function sletBruger(id: string) {
   if (id === mig.id) redirect("/indstillinger/brugere?fejl=sig-selv");
   const andre = await db.user.count({ where: { role: "superadmin", isActive: true, NOT: { id } } });
   if (andre === 0) redirect("/indstillinger/brugere?fejl=sidste-admin");
-  await db.user.delete({ where: { id } });
+  const b = await db.user.delete({ where: { id }, select: { initials: true } });
+  await logHaendelse("bruger-slettet", { userId: mig.id, initials: mig.initials, detail: b.initials });
   revalidatePath("/indstillinger/brugere");
   redirect("/indstillinger/brugere?besked=slettet");
+}
+
+/** Logger brugeren ud på alle enheder (fx efter en mistet telefon). */
+export async function logUdAlleSteder(id: string) {
+  const mig = await kraevSuperAdmin();
+  const b = await db.user.update({
+    where: { id },
+    data: { sessionVersion: { increment: 1 } },
+    select: { initials: true },
+  });
+  await logHaendelse("log-ud-alle", { userId: mig.id, initials: mig.initials, detail: b.initials });
+  revalidatePath("/indstillinger/brugere");
+  if (id === mig.id) redirect("/login");
+  redirect("/indstillinger/brugere?besked=logget-ud");
+}
+
+/** Ophæver en login-spærring med det samme. */
+export async function ophaevSpaerring(id: string) {
+  const mig = await kraevSuperAdmin();
+  const b = await db.user.update({
+    where: { id },
+    data: { failedLogins: 0, lockouts: 0, lockedUntil: null },
+    select: { initials: true },
+  });
+  await logHaendelse("bruger-aendret", { userId: mig.id, initials: mig.initials, detail: `${b.initials}: spærring ophævet` });
+  revalidatePath("/indstillinger/brugere");
+  redirect("/indstillinger/brugere?besked=ophaevet");
 }

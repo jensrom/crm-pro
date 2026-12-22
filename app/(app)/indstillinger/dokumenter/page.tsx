@@ -1,4 +1,5 @@
 import { kraevOpsaetning } from "@/lib/auth";
+import { STANDARD_SALGSBETINGELSER } from "@/lib/salgsbetingelser";
 import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
 import { sikrAfdelinger } from "@/lib/afdelinger";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { db } from "@/lib/db";
 import {
   gemAfsenderprofil,
   gemDokumentindstillinger,
+  gemSalgsbetingelser,
   opdaterDokumenter,
   opretAfsenderprofil,
   sletAfsenderprofil,
@@ -20,6 +22,7 @@ const BESKEDER: Record<string, string> = {
   "profil-oprettet": "Afsenderprofilen er oprettet. Tilknyt brugerne under Brugere.",
   "profil-gemt": "Afsenderprofilen er gemt.",
   "profil-slettet": "Afsenderprofilen er slettet.",
+  salgsbetingelser: "Salgsbetingelserne er gemt. Nye ordrebekræftelser får den nye tekst — brug Opdater dokumenter for de gemte.",
 };
 const FEJL: Record<string, string> = { "profil-navn": "Afsenderprofilen skal have et navn, fx Aarhus." };
 
@@ -64,7 +67,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export default async function DokumentIndstillinger({ searchParams }: { searchParams: Promise<{ besked?: string; fejl?: string; antal?: string; fejlede?: string }> }) {
-  await kraevOpsaetning();
+  const mig = await kraevOpsaetning();
   try { await sikrAfdelinger(); } catch { /* må ikke vælte siden */ }
   const { besked, fejl, antal, fejlede } = await searchParams;
   const [s, profiler, gemteDokumenter] = await Promise.all([
@@ -100,6 +103,36 @@ export default async function DokumentIndstillinger({ searchParams }: { searchPa
           </form>
         </CardBody>
       </Card>
+      {mig.erSuperAdmin && (
+        <Card id="salgsbetingelser" className="scroll-mt-24">
+          <CardHeader
+            title="Salgs- og leveringsbetingelser"
+            description="Vedlægges automatisk bag på hver ordrebekræftelse — ordrebekræftelsen først, betingelserne på de næste sider. %FIRMANAVN% bliver til firmanavnet. Skriv '1. Overskrift' og '1.1. Tekst' for nummererede punkter."
+          />
+          <CardBody>
+            <form action={gemSalgsbetingelser} className="flex flex-col gap-3">
+              <Textarea
+                name="salesTerms"
+                defaultValue={s?.salesTerms ?? STANDARD_SALGSBETINGELSER}
+                className="min-h-[340px] font-mono text-xs leading-relaxed"
+                spellCheck
+              />
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" name="salesTermsEnabled" defaultChecked={s?.salesTermsEnabled ?? true} className="h-4 w-4 rounded border-input accent-[hsl(var(--primary))]" />
+                  Vedlæg på ordrebekræftelser
+                </label>
+                <label className="flex items-center gap-2 text-muted-foreground">
+                  <input type="checkbox" name="standard" className="h-4 w-4 rounded border-input accent-[hsl(var(--primary))]" />
+                  Gå tilbage til standardteksten
+                </label>
+                <span className="ml-auto text-xs text-muted-foreground">{s?.salesTerms ? "Egen tekst" : "Standardtekst"}</span>
+                <Button type="submit">Gem salgsbetingelser</Button>
+              </div>
+            </form>
+          </CardBody>
+        </Card>
+      )}
       {besked && BESKEDER[besked] && (
         <Card className="border-success/40 bg-success/[0.06]"><CardBody className="text-sm">{BESKEDER[besked]}</CardBody></Card>
       )}

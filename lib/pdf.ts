@@ -242,7 +242,8 @@ class Dok {
         this.y -= lh * 0.6;
         continue;
       }
-      const tab = linje.match(/^([^\t]{1,40})\t+(.*)$/);
+      // Nummer og tekst adskilt af tabulator — eller "1.2. Tekst" skrevet med mellemrum (lettere i en tekstboks)
+      const tab = linje.match(/^([^\t]{1,40})\t+(.*)$/) ?? linje.match(/^(\d{1,2}(?:\.\d{1,2})*\.)\s+(.*)$/);
       const nummer = tab ? tab[1].trim() : "";
       const rest = tab ? tab[2] : linje;
       const overskrift = /^\d+\.$/.test(nummer) || (!tab && linje.length < 60 && !/[.;:]$/.test(linje.trim()));
@@ -801,6 +802,8 @@ export async function lavSalgsdokument(d: {
   linjer: OrdreLinjePdf[];
   note: string | null;
   betingelser: { name: string; commercialTerms: string | null; generalTerms: string | null }[];
+  /** Salgs- og leveringsbetingelser bag på ordrebekræftelsen (null = ingen) */
+  salgsbetingelser?: string | null;
 }) {
   const tilbud = d.kind === "tilbud";
   const titel = tilbud ? "Tilbud" : "Ordrebekræftelse";
@@ -982,6 +985,12 @@ export async function lavSalgsdokument(d: {
 
   dok.y -= 16;
   dok.afsnit(["Med venlig hilsen", d.saelger.navn, d.afsender.navn].filter(Boolean).join("\n"), { str: 10 });
+
+  // ---------- Salgs- og leveringsbetingelser (kun ordrebekræftelser) ----------
+  if (!tilbud && d.salgsbetingelser?.trim()) {
+    dok.nySide();
+    dok.betingelsestekst(d.salgsbetingelser);
+  }
 
   // ---------- Generelle betingelser bagerst ----------
   for (const b of d.betingelser.filter((x) => x.generalTerms?.trim())) {

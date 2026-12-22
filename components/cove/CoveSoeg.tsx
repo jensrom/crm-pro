@@ -9,10 +9,10 @@ type Resultat = { type: string; titel: string; under: string; href: string };
 const IKON: Record<string, React.ElementType> = { Kunde: Building2, Kontakt: User, Opportunity: KanbanSquare, Tilbud: FileText, Ordre: FileText };
 
 /** Søgeoverlay fra adressefeltet: live-filtrering, piletaster, Enter åbner, Esc lukker. */
-export function CoveSoeg({ luk }: { luk: () => void }) {
+export function CoveSoeg({ luk, start = "" }: { luk: () => void; start?: string }) {
   const router = useRouter();
   const felt = useRef<HTMLInputElement>(null);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(start);
   const [res, setRes] = useState<Resultat[]>([]);
   const [valgt, setValgt] = useState(0);
   const [henter, setHenter] = useState(false);

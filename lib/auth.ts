@@ -16,6 +16,13 @@ export function hashPin(pin: string) {
   return `${salt}:${hash}`;
 }
 
+/** Bruges når initialerne ikke findes, så svartiden ikke afslører gyldige initialer. */
+const ATTRAP = `${"0".repeat(32)}:${"0".repeat(128)}`;
+export function tjekPinUdenBruger(pin: string) {
+  tjekPin(pin, ATTRAP);
+  return false;
+}
+
 export function tjekPin(pin: string, gemt: string) {
   const [salt, hash] = gemt.split(":");
   if (!salt || !hash) return false;
@@ -26,9 +33,9 @@ export function tjekPin(pin: string, gemt: string) {
 
 // ---------- Session ----------
 
-export async function saetSession(brugerId: string, initialer: string) {
+export async function saetSession(brugerId: string, initialer: string, version = 0) {
   const c = await cookies();
-  c.set(COOKIE, pak(brugerId, initialer), {
+  c.set(COOKIE, pak(brugerId, initialer, version), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -68,9 +75,11 @@ export const hentSession = cache(async (): Promise<Session | null> => {
 
   const bruger = await db.user.findUnique({
     where: { id: kiks.id },
-    select: { id: true, initials: true, name: true, role: true, isActive: true },
+    select: { id: true, initials: true, name: true, role: true, isActive: true, sessionVersion: true },
   });
   if (!bruger || !bruger.isActive) return null;
+  // Ny PIN, ændret rolle eller "Log ud alle steder" gør ældre cookies ugyldige.
+  if (kiks.version !== bruger.sessionVersion) return null;
 
   return {
     id: bruger.id,

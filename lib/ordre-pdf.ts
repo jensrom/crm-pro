@@ -5,6 +5,7 @@ import { dokNavn, dokNr, dokumentFilnavn, haendelser, hentAfsender } from "@/lib
 import { gemDokumentIFilboks } from "@/lib/filer";
 import { listepris } from "@/lib/katalog";
 import { lavSalgsdokument } from "@/lib/pdf";
+import { salgsbetingelser } from "@/lib/salgsbetingelser";
 
 /** Bygger tilbuddet/ordrebekræftelsen som PDF ud fra det der er gemt. */
 export async function ordrePdf(orderId: string) {
@@ -41,9 +42,13 @@ export async function ordrePdf(orderId: string) {
     return p && p.model === model ? p.pris : null;
   };
 
+  const [afsender, indst] = await Promise.all([
+    hentAfsender(o.senderProfileId),
+    o.kind === "ordre" ? db.settings.findUnique({ where: { id: "singleton" }, select: { salesTerms: true, salesTermsEnabled: true } }) : null,
+  ]);
   const bytes = await lavSalgsdokument({
     kind: o.kind,
-    afsender: await hentAfsender(o.senderProfileId),
+    afsender,
     saelger: {
       navn: saelger?.name ?? o.createdBy ?? null,
       mail: saelger?.email ?? null,
@@ -70,6 +75,7 @@ export async function ordrePdf(orderId: string) {
     })),
     note: o.note,
     betingelser: familier,
+    salgsbetingelser: o.kind === "ordre" ? salgsbetingelser(indst, afsender.navn) : null,
   });
   // Produktet: produktnavnene på ordrens licenser, ellers den første linje
   const produkter = pids.length
