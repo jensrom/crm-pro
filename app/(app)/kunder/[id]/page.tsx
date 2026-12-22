@@ -88,7 +88,7 @@ export default async function KundeSide({
         deals: {
           include: {
             product: true,
-            orders: { where: { kind: "tilbud" }, select: { id: true, kind: true, number: true, status: true, sentToCustomerAt: true, sentToCustomerBy: true }, orderBy: { createdAt: "desc" } },
+            orders: { select: { id: true, kind: true, number: true, status: true, sentToCustomerAt: true, sentToCustomerBy: true }, orderBy: { createdAt: "desc" } },
           },
           orderBy: { createdAt: "desc" },
         },

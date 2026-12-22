@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import {
   gemAfsenderprofil,
   gemDokumentindstillinger,
+  opdaterDokumenter,
   opretAfsenderprofil,
   sletAfsenderprofil,
 } from "@/app/actions/indstillinger";
@@ -59,22 +60,46 @@ function ProfilFelter({ p, fx }: { p?: Profil; fx: string }) {
 }
 
 export const dynamic = "force-dynamic";
+/** Opdater dokumenter bygger alle gemte PDF'er igen — giv den tid nok. */
+export const maxDuration = 300;
 
-export default async function DokumentIndstillinger({ searchParams }: { searchParams: Promise<{ besked?: string; fejl?: string }> }) {
+export default async function DokumentIndstillinger({ searchParams }: { searchParams: Promise<{ besked?: string; fejl?: string; antal?: string; fejlede?: string }> }) {
   await kraevOpsaetning();
   try { await sikrAfdelinger(); } catch { /* må ikke vælte siden */ }
-  const { besked, fejl } = await searchParams;
-  const [s, profiler] = await Promise.all([
+  const { besked, fejl, antal, fejlede } = await searchParams;
+  const [s, profiler, gemteDokumenter] = await Promise.all([
     db.settings.findUnique({ where: { id: "singleton" } }),
     db.senderProfile.findMany({
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       include: { _count: { select: { users: true } } },
     }),
+    db.order.count({ where: { attachmentId: { not: null }, companyId: { not: null } } }),
   ]);
   const logoOk = !!s?.brandLogo?.match(/^data:image\/(png|jpe?g);/i);
 
   return (
     <div className="max-w-3xl flex flex-col gap-5">
+      {besked === "dokumenter" && (
+        <Card className="border-success/40 bg-success/[0.06]">
+          <CardBody className="text-sm">
+            {Number(antal) || 0} {Number(antal) === 1 ? "dokument er" : "dokumenter er"} opdateret med de nuværende afsenderoplysninger.
+            {fejlede ? ` ${fejlede} kunne ikke bygges igen og står uændret.` : ""}
+          </CardBody>
+        </Card>
+      )}
+      <Card>
+        <CardHeader title="Opdater dokumenter" />
+        <CardBody className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+          <p className="text-sm text-muted-foreground max-w-xl">
+            Har firmanavnet eller afsenderoplysningerne ændret sig? Byg de gemte tilbud og ordrebekræftelser i kundernes filbokse igen,
+            så de viser de nuværende oplysninger. Numre, datoer, linjer og priser ændres ikke.
+            <span className="block mt-1 tabular">{gemteDokumenter} {gemteDokumenter === 1 ? "gemt dokument" : "gemte dokumenter"}.</span>
+          </p>
+          <form action={opdaterDokumenter}>
+            <Button type="submit" variant="secondary" disabled={gemteDokumenter === 0}>Opdater dokumenter</Button>
+          </form>
+        </CardBody>
+      </Card>
       {besked && BESKEDER[besked] && (
         <Card className="border-success/40 bg-success/[0.06]"><CardBody className="text-sm">{BESKEDER[besked]}</CardBody></Card>
       )}

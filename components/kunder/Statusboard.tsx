@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  Activity as AktivitetIkon, ArrowRight, Check, ChevronLeft, ChevronRight, Clock, Plus, RotateCcw, Trash2, X,
+  Activity as AktivitetIkon, ArrowRight, Check, ChevronLeft, ChevronRight, Clock, FileCheck2, Plus, RotateCcw, Trash2, X,
 } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,7 @@ import { GemtAf } from "@/components/ui/gemt-af";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { LicensOptions, type LicensGruppe } from "@/components/produkter/LicensOptions";
 import { flytStadie, opdaterSag, opretSag, sletSag } from "@/app/actions/salg";
-import { markerTilbudSendt } from "@/app/actions/ordrer";
+import { lavOrdreFraSag, markerTilbudSendt } from "@/app/actions/ordrer";
 import { dokNr } from "@/lib/dokumenter";
 import {
   AABNE_STADIER, dageSiden, dageTilOprydning, delPipeline, naboStadier, sagsVaerdi, stadieLabel,
@@ -429,6 +429,8 @@ function AfsluttetKort({ sag: d, dage, nu, kanSkrive }: { sag: Sag; dage: number
   const vundet = d.stage === "vundet";
   const v = sagsVaerdi(d);
   const tilbage = dageTilOprydning(d.closedAt, dage, nu);
+  const ordre = (d.orders ?? []).find((o) => o.kind === "ordre") ?? null;
+  const tilbud = (d.orders ?? []).find((o) => o.kind === "tilbud" && o.status !== "afvist") ?? null;
   return (
     <article className={cn("border rounded-lg p-3 flex flex-col gap-1.5", vundet ? "bg-success/[0.07] border-success/35" : "bg-card border-border opacity-80")}>
       <div className="flex items-start justify-between gap-2">
@@ -439,6 +441,26 @@ function AfsluttetKort({ sag: d, dage, nu, kanSkrive }: { sag: Sag; dage: number
         {v != null ? `${kroner(v)}/år` : "ingen værdi"}{d.seatDelta ? ` · ${d.seatDelta} lic.` : ""}
       </div>
       {!vundet && d.lostReason && <p className="text-xs text-muted-foreground leading-snug">{d.lostReason}</p>}
+      {vundet && ordre && (
+        <Link
+          href={`/ordrer/${ordre.id}`}
+          className="rounded-lg px-2.5 py-1.5 text-xs border border-success/40 bg-success/10 inline-flex flex-wrap items-center gap-x-1.5 hover:underline"
+        >
+          <FileCheck2 className="h-3.5 w-3.5 text-success" /> <span className="font-medium tabular">{dokNr(ordre)}</span>
+          <span className="text-muted-foreground">ordrebekræftelse</span>
+        </Link>
+      )}
+      {vundet && !ordre && kanSkrive && (
+        <form action={lavOrdreFraSag.bind(null, d.id)}>
+          <button
+            type="submit"
+            className="knap-glossy w-full h-8 px-2 rounded-full text-xs font-medium text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+            title={tilbud ? `Godkender ${dokNr(tilbud)} og laver ordrebekræftelsen` : "Opret en ordrebekræftelse til salgsmuligheden"}
+          >
+            <FileCheck2 className="h-3.5 w-3.5" /> Lav ordre
+          </button>
+        </form>
+      )}
       <div className="flex items-center justify-between gap-2 pt-1 border-t border-border">
         <span className="text-[11px] text-muted-foreground tabular" title={`Ryddes væk ${dage} dage efter afslutning`}>
           {d.closedAt ? datoKort(d.closedAt) : ""} · {tilbage === 0 ? "ryddes i dag" : `ryddes om ${tilbage} d.`}
