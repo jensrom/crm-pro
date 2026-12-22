@@ -313,6 +313,7 @@ async function ordreFraTilbud(tilbudId: string, initials: string | null, opdater
       senderProfileId: t.senderProfileId,
       contractId: t.contractId,
       salesforceUrl: t.salesforceUrl,
+      dealId: t.dealId,
       status: "godkendt",
       createdBy: initials,
       lines: {
@@ -470,4 +471,48 @@ export async function markerTilbudSendt(tilbudId: string, sendt: boolean) {
   revalidatePath("/ordrer");
   revalidatePath(`/ordrer/${t.id}`);
   revalidatePath("/", "layout");
+}
+
+/**
+ * "Lav ordre" på en vundet salgsmulighed: tilbuddet godkendes og bliver til en
+ * ordrebekræftelse med det samme (licenserne lægges på kunden, PDF i filboksen).
+ * Er der allerede en ordre, åbnes den. Uden tilbud åbnes en ny ordre med
+ * salgsmuligheden udfyldt.
+ */
+export async function lavOrdreFraSag(dealId: string) {
+  const mig = await kraevSkriv("salg");
+  const sag = await db.deal.findUnique({
+    where: { id: dealId },
+    select: {
+      id: true, companyId: true, stage: true,
+      orders: { select: { id: true, kind: true, number: true, status: true }, orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!sag) redirect("/opportunities");
+
+  const findes = sag.orders.find((o) => o.kind === "ordre");
+  if (findes) redirect(`/ordrer/${findes.id}`);
+
+  const tilbud = sag.orders.find((o) => o.kind === "tilbud" && o.status !== "afvist");
+  if (!tilbud) redirect(`/ordrer/ny?type=ordre&kunde=${sag.companyId}&salg=${sag.id}`);
+
+  // Ordrer lavet fra tilbuddet før salgsmuligheden blev husket på ordren
+  const tidligere = await db.order.findFirst({ where: { kind: "ordre", sourceOrderId: tilbud.id }, select: { id: true } });
+  if (tidligere) {
+    await db.order.update({ where: { id: tidligere.id }, data: { dealId: sag.id } });
+    redirect(`/ordrer/${tidligere.id}`);
+  }
+
+  if (tilbud.status !== "godkendt") {
+    await db.order.update({
+      where: { id: tilbud.id },
+      data: { status: "godkendt", acceptedAt: new Date(), acceptedBy: mig.initials },
+    });
+    await db.logEntry.create({
+      data: { companyId: sag.companyId, kind: "aftale", content: `Tilbud ${dokNr(tilbud)} godkendt — salgsmuligheden er vundet`, author: mig.initials },
+    });
+  }
+  const ordre = await ordreFraTilbud(tilbud.id, mig.initials, true);
+  if (!ordre) redirect(`/kunder/${sag.companyId}`);
+  redirect(`/ordrer/${ordre.id}?besked=oprettet`);
 }

@@ -193,3 +193,48 @@ export async function sletAfsenderprofil(id: string) {
   redirect(`${DOK}?besked=profil-slettet#profiler`);
 }
 
+
+/**
+ * Opdater dokumenter: bygger de gemte PDF'er af tilbud og ordrebekræftelser i
+ * kundernes filbokse igen med de nuværende afsenderoplysninger (firmanavn,
+ * adresse, logo, betingelser). Filen erstattes på samme filboks-post, så links
+ * og historik bevares. Numre, datoer, linjer og priser ændres ikke.
+ */
+export async function opdaterDokumenter() {
+  const mig = await kraevOpsaetning();
+  const [{ ordrePdf }, { saniterFilnavn }] = await Promise.all([import("@/lib/ordre-pdf"), import("@/lib/filer")]);
+  const ordrer = await db.order.findMany({
+    where: { attachmentId: { not: null }, companyId: { not: null } },
+    select: { id: true, attachmentId: true },
+    orderBy: { createdAt: "asc" },
+  });
+
+  let opdateret = 0;
+  let fejl = 0;
+  const KOE = 4;
+  for (let i = 0; i < ordrer.length; i += KOE) {
+    await Promise.all(
+      ordrer.slice(i, i + KOE).map(async (o) => {
+        try {
+          const pdf = await ordrePdf(o.id);
+          if (!pdf) return;
+          const r = await db.attachment.updateMany({
+            where: { id: o.attachmentId! },
+            data: { data: Buffer.from(pdf.bytes), sizeBytes: pdf.bytes.byteLength, filename: saniterFilnavn(pdf.navn) },
+          });
+          if (r.count) opdateret++;
+        } catch {
+          fejl++;
+        }
+      })
+    );
+  }
+
+  await db.settings.upsert({
+    where: { id: "singleton" },
+    update: { updatedBy: mig.initials },
+    create: { id: "singleton", updatedBy: mig.initials },
+  });
+  revalidatePath("/", "layout");
+  redirect(`/indstillinger/dokumenter?besked=dokumenter&antal=${opdateret}${fejl ? `&fejlede=${fejl}` : ""}`);
+}
