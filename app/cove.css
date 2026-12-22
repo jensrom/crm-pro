@@ -115,7 +115,19 @@
   }
   .cove-scene[data-minimeret="ja"] .cove-gruppe { opacity: 0; scale: .94; pointer-events: none; }
 
-  /* Toolbar-pillen */
+  /* Toolbar-pillen og søgebaren ved siden af */
+  .cove-topraekke { display: flex; align-items: center; gap: 10px; position: relative; z-index: 30; flex-shrink: 0; }
+  .cove-soegebar {
+    height: 48px; width: clamp(220px, 24vw, 360px); padding: 0 8px 0 16px;
+    display: flex; align-items: center; gap: 9px; cursor: text;
+    border-radius: 999px; background: rgba(38, 33, 30, .86);
+    border: 1px solid rgba(255, 255, 255, .10);
+    box-shadow: 0 18px 40px -16px rgba(20, 12, 6, .6);
+    -webkit-backdrop-filter: blur(30px) saturate(140%); backdrop-filter: blur(30px) saturate(140%);
+    color: var(--cove-tekst); transition: border-color .15s, background .15s;
+  }
+  .cove-soegebar:hover { border-color: rgba(255, 255, 255, .2); background: rgba(46, 40, 36, .9); }
+  .cove-soegebar input::-webkit-search-cancel-button { display: none; }
   .cove-toolbar {
     position: relative; z-index: 30;
     width: auto; height: 48px; flex-shrink: 0;
@@ -200,7 +212,7 @@
 /* ---------- Telefon og tablet: almindeligt flow ---------- */
 @media (max-width: 1023px) {
   .cove-scene { position: relative; min-height: 100vh; color: var(--cove-tekst); }
-  .cove-toolbar, .cove-sidebjaelke, .cove-hoejre, .cove-hjoerne, .cove-haandtag { display: none !important; }
+  .cove-toolbar, .cove-topraekke, .cove-sidebjaelke, .cove-hoejre, .cove-hjoerne, .cove-haandtag { display: none !important; }
   .cove-gruppe { position: relative; z-index: 1; transform: none !important; }
   .cove-vindue { display: block; }
   .cove-midte { background: none; }
@@ -414,7 +426,7 @@ html[data-bevaegelse="reduceret"] .cove .vip:hover { transform: none; }
   .cove-panel { transform: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .cove-panel, .cove-hoejre .cove-kort, .cove-toolbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: #3A332E !important; }
+  .cove-panel, .cove-hoejre .cove-kort, .cove-toolbar, .cove-soegebar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: #3A332E !important; }
 }
 
 /* Cove: striberne på lyst glas over det varme panel */

@@ -498,6 +498,10 @@ model User {
   failedLogins Int       @default(0)
   /// Spærret for login indtil dette tidspunkt efter for mange forkerte forsøg
   lockedUntil  DateTime?
+  /// Antal spærringer i træk — hver ny spærring varer dobbelt så længe (15 min → 24 t). Nulstilles ved korrekt login.
+  lockouts     Int       @default(0)
+  /// Tælles op ved ny PIN, ændret rolle, deaktivering og "Log ud alle steder" — gamle login-cookies holder så op med at virke.
+  sessionVersion Int     @default(0)
   /// Brugerens udseende: cove (mørkt glas, standard) | lys | moerk (det nordiske design)
   uiTheme      String    @default("cove")
   createdAt   DateTime  @default(now())
@@ -767,6 +771,10 @@ model Settings {
   docCertText     String?
   /// Fast tekst/betingelser nederst på ordrebekræftelsen
   docOrderText    String?
+  /// Salgs- og leveringsbetingelser — vedlægges bag på hver ordrebekræftelse. Tom = standardskabelonen i lib/salgsbetingelser.ts
+  salesTerms        String?
+  /// Vedlæg salgsbetingelserne på ordrebekræftelser
+  salesTermsEnabled Boolean @default(true)
 
   /// Årsmål for den samlede årsværdi (kr.) — vises som måler i Cove-temaets højre kolonne
   revenueTarget      Float?
@@ -989,4 +997,22 @@ model NotifikationLaest {
 
   @@id([userId, noegle])
   @@map("notifikationer_laest")
+}
+
+/// Sikkerhedslog: login, spærringer, brugeradministration og dataudtræk.
+/// Vises for superadministratorer under Indstillinger → Brugere.
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  /// login-ok | login-fejl | login-spaerret | ip-spaerret | pin-nulstillet | bruger-oprettet | bruger-aendret | bruger-slettet | log-ud-alle | backup | eksport | demo-bygget
+  type      String
+  userId    String?
+  initials  String?
+  ip        String?
+  userAgent String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([type, ip, createdAt])
+  @@map("security_events")
 }

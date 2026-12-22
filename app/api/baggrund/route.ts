@@ -14,6 +14,8 @@ export async function GET() {
   return new NextResponse(Buffer.from(m[2], "base64"), {
     headers: {
       "Content-Type": m[1],
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
       "Cache-Control": "private, max-age=31536000, immutable",
     },
   });

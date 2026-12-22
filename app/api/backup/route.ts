@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { hentSession } from "@/lib/auth";
+import { logHaendelse } from "@/lib/sikkerhed";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -17,6 +18,7 @@ export async function GET() {
   const session = await hentSession();
   if (!session) return new NextResponse("Ikke logget ind", { status: 401 });
   if (!session.ret.indstillinger) return new NextResponse("Kun superadministratorer", { status: 403 });
+  await logHaendelse("backup", { userId: session.id, initials: session.initials });
 
   const tabeller: [string, () => Promise<unknown[]>][] = [
     ["productFamilies", () => db.productFamily.findMany()],

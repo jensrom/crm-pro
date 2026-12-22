@@ -238,3 +238,17 @@ export async function opdaterDokumenter() {
   revalidatePath("/", "layout");
   redirect(`/indstillinger/dokumenter?besked=dokumenter&antal=${opdateret}${fejl ? `&fejlede=${fejl}` : ""}`);
 }
+
+/** Indstillinger → Dokumenter: salgs- og leveringsbetingelser bag på ordrebekræftelsen. Kun superadministrator. */
+export async function gemSalgsbetingelser(formData: FormData) {
+  await kraevSuperAdmin();
+  const standard = formData.get("standard") === "on";
+  const raa = String(formData.get("salesTerms") ?? "").replace(/\r/g, "").slice(0, 60_000);
+  const data = {
+    salesTermsEnabled: formData.get("salesTermsEnabled") === "on",
+    salesTerms: standard || !raa.trim() ? null : raa,
+  };
+  await db.settings.upsert({ where: { id: "singleton" }, update: data, create: { id: "singleton", ...data } });
+  revalidatePath("/indstillinger/dokumenter");
+  redirect("/indstillinger/dokumenter?besked=salgsbetingelser#salgsbetingelser");
+}

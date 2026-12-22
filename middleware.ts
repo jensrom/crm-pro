@@ -29,8 +29,12 @@ async function gyldig(vaerdi: string | undefined) {
   return forskel === 0;
 }
 
+/** Statiske filer fra public/ — men aldrig noget under /api, uanset endelse. */
+const STATISK = /\.(?:png|jpg|jpeg|svg|ico|webp|txt)$/i;
+
 export async function middleware(req: NextRequest) {
   const sti = req.nextUrl.pathname;
+  if (STATISK.test(sti) && !sti.startsWith("/api/")) return NextResponse.next();
   if (AABNE.some((a) => sti === a || sti.startsWith(a + "/"))) return NextResponse.next();
   if (await gyldig(req.cookies.get(COOKIE)?.value)) return NextResponse.next();
 
@@ -42,6 +46,6 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Alt undtagen Next' egne filer og statiske filer i public/
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|ico|webp|txt)$).*)"],
+  // Alt undtagen Next' egne filer. Statiske filer slippes igennem i middleware ovenfor.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { hentSession } from "@/lib/auth";
+import { logHaendelse } from "@/lib/sikkerhed";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
   const s = await hentSession();
   if (!s?.erSuperAdmin) return new NextResponse("Kun superadministrator", { status: 403 });
   const medFiler = new URL(req.url).searchParams.get("filer") === "1";
+  await logHaendelse("eksport", { userId: s.id, initials: s.initials, detail: medFiler ? "med filer" : "uden filer" });
 
   const [
     settings, users, productFamilies, products, productPrices, companies, contacts, customerProducts,

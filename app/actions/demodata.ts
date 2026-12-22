@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { kraevSuperAdmin } from "@/lib/auth";
+import { kraevSuperAdmin, tjekPin } from "@/lib/auth";
+import { logHaendelse } from "@/lib/sikkerhed";
 import { bygDemomiljoe } from "@/lib/demomiljoe";
 
 /**
@@ -68,7 +69,12 @@ function opfrisk() {
 export async function bygDemomiljoeHandling(formData: FormData) {
   const mig = await kraevSuperAdmin();
   if (formData.get("backup") !== "1") redirect("/indstillinger?demo=backup#demomiljoe");
+  // Sletter alle kunder — kræver derfor brugerens egen PIN én gang til.
+  const pin = String(formData.get("pin") ?? "").slice(0, 16);
+  const bruger = await db.user.findUnique({ where: { id: mig.id }, select: { pinHash: true } });
+  if (!pin || !bruger || !tjekPin(pin, bruger.pinHash)) redirect("/indstillinger?demo=pin#demomiljoe");
   const r = await bygDemomiljoe(mig.initials);
+  await logHaendelse("demo-bygget", { userId: mig.id, initials: mig.initials, detail: `${r.kunder} kunder` });
   opfrisk();
   redirect(`/indstillinger?demo=bygget&antal=${r.kunder}&produkter=${r.produkter}&licenser=${r.licenser}#demomiljoe`);
 }

@@ -21,6 +21,7 @@ const DEMO_BESKED: Record<string, string> = {
   "ingen-kunder": "Der er ingen aktive kunder at lægge demodata på.",
   bygget: "Demomiljøet er bygget.",
   backup: "Sæt flueben ved, at du har hentet backuppen, før demomiljøet bygges.",
+  pin: "Forkert PIN — demomiljøet er ikke bygget, og intet er slettet.",
 };
 
 export default async function IndstillingerSide({
@@ -88,7 +89,7 @@ export default async function IndstillingerSide({
         />
         <CardBody className="flex flex-col gap-4">
           {demo && DEMO_BESKED[demo] && (
-            <div className={demo === "backup" ? "rounded-lg bg-danger/[0.08] text-danger px-3 py-2 text-sm" : "rounded-lg bg-success/[0.08] px-3 py-2 text-sm"}>
+            <div className={demo === "backup" || demo === "pin" ? "rounded-lg bg-danger/[0.08] text-danger px-3 py-2 text-sm" : "rounded-lg bg-success/[0.08] px-3 py-2 text-sm"}>
               {DEMO_BESKED[demo]}
               {demo === "bygget" && antal ? ` ${antal} kunder, ${nyeProdukter ?? "8"} produkter og ${nyeLicenser ?? ""} licenser og ydelser er oprettet.` : ""}
               {demo === "indlaest" && antal ? ` ${antal} poster oprettet.` : ""}
@@ -108,6 +109,16 @@ export default async function IndstillingerSide({
                   <input type="checkbox" name="backup" value="1" required className="h-4 w-4 rounded border-input accent-[hsl(var(--primary))]" />
                   Jeg har hentet og gemt backuppen
                 </label>
+                <input
+                  name="pin"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  required
+                  placeholder="Din PIN"
+                  aria-label="Din PIN — bekræfter sletningen"
+                  className="h-8 w-28 rounded-md border border-input bg-background/40 px-2.5 text-sm"
+                />
                 <BekraeftSlet
                   hvad={`alle ${tal(antalKunder)} kunder og alt der hænger på dem`}
                   detalje="Kontakter, licenser, sager, tilbud, ordrer, filer og logbog slettes permanent. Bagefter bygges 6 nye demokunder. Det tager 10–30 sekunder."

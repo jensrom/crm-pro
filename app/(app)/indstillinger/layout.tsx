@@ -5,13 +5,14 @@ import { kraevBruger } from "@/lib/auth";
 /**
  * Indstillinger i to lag:
  *   forretningsopsætning (Katalog, Salg, Dokumenter) — Administrator og Superadministrator
- *   systemindstillinger (Generelt, Brugere, Whitelabel, Eksport) — kun Superadministrator
+ *   systemindstillinger (Generelt, Brugere, Whitelabel, Udseende, Eksport) — kun Superadministrator
  * Hver systemside tjekker selv, så et direkte link heller ikke slipper igennem.
  */
 const SYSTEM = [
   { href: "/indstillinger", label: "Generelt" },
   { href: "/indstillinger/brugere", label: "Brugere" },
   { href: "/indstillinger/whitelabel", label: "Whitelabel" },
+  { href: "/indstillinger/udseende", label: "Udseende" },
 ];
 const OPSAETNING = [
   { href: "/indstillinger/katalog", label: "Katalog" },

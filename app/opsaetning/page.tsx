@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const FEJL: Record<string, string> = {
   mangler: "Initialer, navn og PIN skal udfyldes.",
-  pin: "PIN skal være 4–8 cifre.",
+  pin: "PIN skal være 4–8 cifre og må ikke være let at gætte (fx 1111, 1234 eller 1212).",
   kode: "Opsætningskoden passer ikke. Den står i miljøvariablen OPSAETNINGSKODE i Vercel.",
 };
 
