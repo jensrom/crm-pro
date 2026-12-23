@@ -120,7 +120,7 @@ export default async function OrdrelisteSide({
             <div className="px-5"><EmptyState title={soeg ? "Ingen dokumenter matcher" : "Ingen tilbud eller ordrer endnu"} icon={FileText} /></div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="mobilkort w-full text-sm">
+              <table className="mobilkort tbl-ordrer w-full text-sm">
                 <thead>
                   <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border bg-card">
                     <th className="px-5 py-2.5 font-medium">Nummer</th>
@@ -150,24 +150,24 @@ export default async function OrdrelisteSide({
                         <td className="px-3 py-2.5 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1">
                             {erTilbud ? <Badge variant="warning">Tilbud</Badge> : <Badge variant="default">Ordre</Badge>}
-                            {fornyelse && <Badge variant="info">Fornyelse</Badge>}
-                            {tilkoeb && <Badge variant="info">Tilkøb{o.contract ? ` ${subNr(o.contract.subNumber)}` : ""}</Badge>}
-                            {opgradering && <Badge variant="info">Opgradering</Badge>}
-                            {o.internStatus && <Badge variant={findInternStatus(o.internStatus)?.variant ?? "info"}>{findInternStatus(o.internStatus)?.kort}</Badge>}
+                            {fornyelse && <Badge variant="info" className="maerke-ekstra">Fornyelse</Badge>}
+                            {tilkoeb && <Badge variant="info" className="maerke-ekstra">Tilkøb{o.contract ? ` ${subNr(o.contract.subNumber)}` : ""}</Badge>}
+                            {opgradering && <Badge variant="info" className="maerke-ekstra">Opgradering</Badge>}
+                            {o.internStatus && <Badge className="maerke-ekstra" variant={findInternStatus(o.internStatus)?.variant ?? "info"}>{findInternStatus(o.internStatus)?.kort}</Badge>}
                             {o.salesforceUrl && (
-                              <a href={o.salesforceUrl} target="_blank" rel="noopener noreferrer" title="Opportunity i Salesforce" aria-label="Opportunity i Salesforce" className="text-muted-foreground hover:text-primary">
+                              <a href={o.salesforceUrl} target="_blank" rel="noopener noreferrer" title="Opportunity i Salesforce" aria-label="Opportunity i Salesforce" className="maerke-ekstra text-muted-foreground hover:text-primary">
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </a>
                             )}
                           </span>
                         </td>
                         <td className="px-3 py-2.5 tabular text-muted-foreground whitespace-nowrap">{datoKort(o.orderDate)}</td>
-                        <td className="px-3 py-2.5 whitespace-nowrap max-w-[16rem] truncate">
+                        <td className="px-3 py-2.5 whitespace-nowrap max-w-[12rem] truncate">
                           {o.company
                             ? <Link href={`/kunder/${o.company.id}?fane=dokumenter`} className="hover:text-primary">{o.company.name}</Link>
                             : <span>{o.recipientName} <span className="text-xs text-muted-foreground">(ingen kunde)</span></span>}
                         </td>
-                        <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap max-w-[10rem] truncate">{o.reference ?? "–"}</td>
+                        <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap max-w-[8rem] truncate">{o.reference ?? "–"}</td>
                         <td className="px-3 py-2.5 text-right tabular">{o.lines.length}</td>
                         <td className="px-3 py-2.5 text-right tabular font-medium whitespace-nowrap">{kroner(ordreTotal(o.lines))}</td>
                         <td className="px-3 py-2.5 text-xs whitespace-nowrap">
@@ -198,12 +198,15 @@ export default async function OrdrelisteSide({
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-border text-xs">
-                    <td colSpan={6} className="px-5 py-2.5 text-muted-foreground">{tal(ordrer.length)} dokumenter{ordrer.length === 500 ? " (de 500 nyeste)" : ""}</td>
+                    {/* Én celle pr. kolonne (ingen colSpan), så smalle paneler kan skjule kolonner uden at forskyde summen */}
+                    <td className="px-5 py-2.5 text-muted-foreground whitespace-nowrap">{tal(ordrer.length)} dokumenter{ordrer.length === 500 ? " (de 500 nyeste)" : ""}</td>
+                    <td /><td /><td /><td /><td />
                     <td className="px-3 py-2.5 text-right tabular whitespace-nowrap">
                       {ordreDok.length > 0 && <div className="font-semibold">{kroner(sumOrdrer)}</div>}
                       {tilbud.length > 0 && <div className="text-muted-foreground">tilbud {kroner(sumTilbud)}</div>}
                     </td>
-                    <td colSpan={3} className="px-3 py-2.5 text-muted-foreground align-top">{ordreDok.length > 0 && "ordrer i alt"}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground align-top whitespace-nowrap">{ordreDok.length > 0 && "ordrer i alt"}</td>
+                    <td /><td />
                   </tr>
                 </tfoot>
               </table>

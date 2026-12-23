@@ -143,7 +143,7 @@ export function KundeListe({ raekker, initialHotKun = false, inaktive = false }:
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="tbl-kunder w-full text-sm">
           <thead>
             <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border bg-card">
               {KOLONNER.map((k) => (

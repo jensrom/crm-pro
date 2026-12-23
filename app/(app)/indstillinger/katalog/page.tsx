@@ -240,7 +240,7 @@ function Oversigt({ familier }: { familier: Familie[] }) {
       <CardHeader title="Katalog" description="Alle produkter og licenser. Klik på en licens for at rette den eller ændre prisen." />
       <CardBody className="p-0">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="tbl-katalog w-full text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b border-border">
                 <th className="px-5 py-2.5 font-medium">Licens</th>

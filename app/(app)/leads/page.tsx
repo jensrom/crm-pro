@@ -87,7 +87,7 @@ export default async function LeadsSide({ searchParams }: { searchParams: Promis
             <div className="px-5"><EmptyState title="Ingen åbne leads" icon={Inbox} description="Opret et nedenfor, eller fra kundens Salg-fane." /></div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="mobilkort w-full text-sm">
+              <table className="mobilkort tbl-leads w-full text-sm">
                 <thead>
                   <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border">
                     <th className="px-5 py-2.5 font-medium">Kunde</th>
