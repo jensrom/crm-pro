@@ -147,7 +147,7 @@ export default async function InternSide({
                     const i = INTERN_STATUS.findIndex((s) => s.key === o.internStatus);
                     const naeste = INTERN_STATUS[i + 1];
                     return (
-                      <tr key={o.id} className="hover:bg-primary/[0.04]">
+                      <tr data-href={`/ordrer/${o.id}#intern`} key={o.id} className="hover:bg-primary/[0.04]">
                         <td className="px-5 py-2.5 whitespace-nowrap">
                           <Link href={`/ordrer/${o.id}#intern`} className="font-medium tabular hover:text-primary">{dokNr(o)}</Link>
                           {o.contract && <span className="ml-2 text-xs text-muted-foreground tabular">{subNr(o.contract.subNumber)}</span>}

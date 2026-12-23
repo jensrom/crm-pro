@@ -180,7 +180,7 @@ export default async function TilkoebSide({
                   const perpetual = p.licenseModel === "perpetual";
                   const v = p.unitPrice == null ? null : vaerdi(p) * (perpetual ? 1 : 12);
                   return (
-                    <li key={p.id} className="px-5 py-2.5 flex items-center gap-3 text-sm stribe" title={p.note ?? undefined}>
+                    <li data-href={`/kunder/${p.company.id}?fane=produkter`} key={p.id} className="px-5 py-2.5 flex items-center gap-3 text-sm stribe" title={p.note ?? undefined}>
                       {p.quantity > 0
                         ? <Plus className="h-3.5 w-3.5 text-success shrink-0" />
                         : <Minus className="h-3.5 w-3.5 text-danger shrink-0" />}

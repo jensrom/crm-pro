@@ -436,3 +436,18 @@ html[data-bevaegelse="reduceret"] .cove .vip:hover { transform: none; }
 /* Menuen: grupper med en stille overskrift */
 .cove-gruppe-titel { margin: 14px 12px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--cove-tekst-3); }
 .cove-badge-hot { display: inline-flex; align-items: center; white-space: nowrap; background: #E8A13A; padding: 0 8px; cursor: pointer; }
+
+/* Klikbare linjer (data-href): hele linjen åbner det, den står for */
+[data-href] { cursor: pointer; }
+.cove [data-href]:hover { background-color: rgba(255, 255, 255, 0.12); }
+
+/* Sidetitel med hovedhandling til højre */
+.cove-sidetitel-raekke { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.cove-sidetitel-raekke:has(> span:first-child):has(> #cove-side-handling:empty) { display: none; }
+.cove-sidetitel-raekke .cove-sidetitel { margin-bottom: 0; }
+.cove-sidetitel-raekke:has(.cove-sidetitel) { margin-bottom: 18px; }
+.cove-sidetitel-raekke:not(:has(.cove-sidetitel)):not(:has(> #cove-side-handling:empty)) { margin-bottom: 14px; }
+
+/* Opret-pop-op: formularen i et roligt glaspanel, ruller selv ved små skærme */
+.opret-dialog { width: min(640px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; animation: cove-pop .22s cubic-bezier(.22, 1, .36, 1); }
+.opret-dialog-bred { width: min(820px, 100%); }

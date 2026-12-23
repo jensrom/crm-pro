@@ -68,7 +68,7 @@ export function Pipeline({ sager }: { sager: PipelineSag[] }) {
           {liste.slice(0, 8).map((s) => {
             const st = STADIER.find((x) => x.key === s.stadie);
             return (
-              <li key={s.id} className="border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors">
+              <li data-href={`/kunder/${s.companyId}?fane=salg`} key={s.id} className="border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors">
                 <Link href={`/kunder/${s.companyId}?fane=salg`} className="px-3 py-2.5 flex items-center gap-3 text-sm whitespace-nowrap">
                   <span className="h-2 w-2 rounded-full shrink-0" style={{ background: st?.farve }} title={st?.label} />
                   <span className="font-medium truncate">{s.kunde}</span>

@@ -267,7 +267,7 @@ export default async function Fornyelsessag({
           <CardBody className="p-0">
             <ul className="divide-y divide-border text-sm">
               {tidligere.map((t) => (
-                <li key={t.id} className="px-5 py-2.5 flex items-center gap-3">
+                <li data-href={`/fornyelser/${t.id}`} key={t.id} className="px-5 py-2.5 flex items-center gap-3">
                   <CalendarClock className="h-4 w-4 text-muted-foreground" />
                   <Link href={`/fornyelser/${t.id}`} className="tabular hover:text-primary">{dagTekst(t.expiresAt)}</Link>
                   <Badge variant={sagsstatus(t.status).variant}>{sagsstatus(t.status).label}{t.years ? ` · ${t.years} år` : ""}</Badge>

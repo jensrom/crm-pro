@@ -150,7 +150,7 @@ export default async function ProduktIndstillinger({
                 </thead>
                 <tbody className="divide-y divide-border">
                   {produkter.map((p) => (
-                    <tr key={p.id} className={cn("hover:bg-secondary/60", !p.isActive && "opacity-60")}>
+                    <tr data-href={`/indstillinger/katalog?licens=${p.id}`} key={p.id} className={cn("hover:bg-secondary/60", !p.isActive && "opacity-60")}>
                       <td className="px-5 py-2.5">
                         <span className="inline-flex items-center gap-2">
                           <ProduktMaerke icon={p.icon} color={p.color} size="sm" />

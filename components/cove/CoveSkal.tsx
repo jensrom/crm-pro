@@ -256,7 +256,11 @@ function Skal({ brand, bruger, omraader, visIndstillinger, hotAntal, sidebjaelke
           <main className="cove-panel cove-midte">
             <div id="cove-midte-rul" className="cove-midte-rul">
               <div key={sti} className="cove-indhold">
-                {sidetitel && <h1 className="cove-sidetitel">{sidetitel}</h1>}
+                <div className="cove-sidetitel-raekke">
+                  {sidetitel ? <h1 className="cove-sidetitel">{sidetitel}</h1> : <span />}
+                  {/* Sidens hovedhandling (fx "+ Opret opportunity") lægges her af OpretDialog */}
+                  <div id="cove-side-handling" className="flex items-center gap-2" />
+                </div>
                 {children}
               </div>
               {/* Fokus og smalle skærme: højre kolonnes kort under indholdet */}

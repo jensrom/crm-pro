@@ -27,7 +27,7 @@ export function HotWidget({ rows }: { rows: HotRaekke[] }) {
       <CardBody className="p-0">
         <ul className="divide-y divide-border">
           {rows.map((r) => (
-            <li key={r.id} className="px-5 py-2.5 flex items-center justify-between gap-3">
+            <li data-href={`/kunder/${r.id}`} key={r.id} className="px-5 py-2.5 flex items-center justify-between gap-3">
               <Link href={`/kunder/${r.id}`} className="text-sm font-medium hover:text-primary truncate">{r.name}</Link>
               <span className="text-xs text-muted-foreground tabular shrink-0">
                 {r.hotSetBy ? `${r.hotSetBy} · ` : ""}{tidspunkt(r.hotSince)}

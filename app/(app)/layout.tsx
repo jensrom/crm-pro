@@ -3,6 +3,7 @@ import { AppTopbar } from "@/components/layout/AppTopbar";
 import { MobilNav } from "@/components/layout/MobilNav";
 import { RulTilAktiv } from "@/components/ui/rul-til-aktiv";
 import { SletRetProvider } from "@/components/ui/slet-ret";
+import { KlikbareLinjer } from "@/components/ui/klikbare-linjer";
 import { CoveSkal } from "@/components/cove/CoveSkal";
 import { HoejreKolonne } from "@/components/cove/HoejreKolonne";
 import { hentIndstillinger } from "@/lib/analysis";
@@ -53,6 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ]);
     return (
       <>
+        <KlikbareLinjer />
         <CoveSkal
           brand={brand}
           bruger={{ initials: bruger.initials, name: bruger.name }}

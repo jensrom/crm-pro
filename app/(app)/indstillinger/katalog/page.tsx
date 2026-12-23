@@ -262,7 +262,7 @@ function Oversigt({ familier }: { familier: Familie[] }) {
                   <tr><td colSpan={5} className="px-5 py-2.5 text-xs text-muted-foreground">Ingen licenser endnu.</td></tr>
                 ) : (
                   f.products.map((l) => (
-                    <tr key={l.id} className={cn("hover:bg-secondary/60", !l.isActive && "opacity-60")}>
+                    <tr data-href={`${KAT}?licens=${l.id}`} key={l.id} className={cn("hover:bg-secondary/60", !l.isActive && "opacity-60")}>
                       <td className="px-5 py-2.5">
                         <Link href={`${KAT}?licens=${l.id}`} className="inline-flex items-center gap-2 font-medium hover:text-primary">
                           <ProduktMaerke icon={l.icon} color={l.color} size="sm" />
@@ -367,7 +367,7 @@ function ProduktRediger({ familie }: { familie: Familie }) {
           ) : (
             <ul className="divide-y divide-border">
               {familie.products.map((l) => (
-                <li key={l.id} className={cn("px-5 py-2.5 flex items-center justify-between gap-3", !l.isActive && "opacity-60")}>
+                <li data-href={`${KAT}?licens=${l.id}`} key={l.id} className={cn("px-5 py-2.5 flex items-center justify-between gap-3", !l.isActive && "opacity-60")}>
                   <Link href={`${KAT}?licens=${l.id}`} className="inline-flex items-center gap-2 text-sm font-medium hover:text-primary min-w-0">
                     <ProduktMaerke icon={l.icon} color={l.color} size="sm" />
                     <span className="truncate">{l.name}</span>
