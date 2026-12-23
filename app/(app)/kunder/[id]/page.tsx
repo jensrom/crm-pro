@@ -439,7 +439,7 @@ export default async function KundeSide({
       )}
 
       {fane === "produkter" && (
-        <div className="grid gap-5 lg:grid-cols-[17rem_1fr] items-start">
+        <div className="kunde-produkt-grid">
           <Card>
             <CardHeader title="Produkter" />
             <CardBody className="p-0">
