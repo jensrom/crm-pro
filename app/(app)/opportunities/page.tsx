@@ -127,7 +127,7 @@ export default async function OpportunitiesSide({ searchParams }: { searchParams
                 <p className="px-5 py-8 text-center text-sm text-muted-foreground">Ingen opportunities i {filtre.find((f) => f.key === valgt)?.label.toLowerCase()}.</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="mobilkort w-full text-sm">
+                  <table className="mobilkort tbl-opp w-full text-sm">
                     <thead>
                       <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border bg-card">
                         <th className="px-5 py-2.5 font-medium">Kunde</th>

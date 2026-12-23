@@ -250,7 +250,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             action={<Link href="/kunder" className="text-xs font-medium text-primary hover:underline">Alle kunder</Link>}
           />
           <CardBody className="p-0 overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="tbl-dash w-full text-sm">
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border bg-card">
                   <th className="px-5 py-2.5 font-medium">Kunde</th>
