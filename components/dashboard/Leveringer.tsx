@@ -56,7 +56,7 @@ export async function Leveringer({ periode, fra, til }: { periode?: string; fra?
         {leveret.length > 0 ? (
           <ul className="divide-y divide-border border-t border-border -mx-5">
             {leveret.slice(0, 6).map((o) => (
-              <li key={o.id} className="px-5 py-2 flex items-center justify-between gap-3 text-sm">
+              <li data-href={`/ordrer/${o.id}`} key={o.id} className="px-5 py-2 flex items-center justify-between gap-3 text-sm">
                 <span className="min-w-0 truncate">
                   <Link href={`/ordrer/${o.id}`} className="font-medium tabular hover:text-primary">{dokNr(o)}</Link>
                   <span className="text-muted-foreground"> · {o.company?.name ?? o.recipientName}</span>

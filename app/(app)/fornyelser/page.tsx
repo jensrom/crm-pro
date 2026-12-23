@@ -78,7 +78,7 @@ export default async function KommendeUdloeb({ searchParams }: { searchParams: P
                     const s = sagsstatus(r.status);
                     const venter = AKTIVE_STATUS.includes(r.status) && !r.forlaengesIkke;
                     return (
-                      <tr key={r.id} className={cn("border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors", venter && r.dageTil <= PAAMINDELSE_DAGE && "!bg-warning/[0.06]")}>
+                      <tr data-href={`/fornyelser/${r.id}`} key={r.id} className={cn("border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors", venter && r.dageTil <= PAAMINDELSE_DAGE && "!bg-warning/[0.06]")}>
                         <td className="px-5 py-2.5 whitespace-nowrap"><Link href={`/fornyelser/${r.id}`} className="font-medium hover:text-primary">{r.kunde.name}</Link></td>
                         <td className="px-3 py-2.5 whitespace-nowrap" title={`${r.licenser} ${r.licenser === 1 ? "licens" : "licenser"}`}>
                           {r.produkt} <span className="text-xs text-muted-foreground tabular">· {r.sub}</span>

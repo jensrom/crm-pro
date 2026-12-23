@@ -599,7 +599,7 @@ export default async function KundeSide({
                         <CardBody className="p-0">
                           <ul className="divide-y divide-border">
                             {k.orders.map((o) => (
-                              <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-sm">
+                              <li data-href={`/ordrer/${o.id}`} key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-sm">
                                 <Link href={`/ordrer/${o.id}`} className="font-medium tabular hover:text-primary">{dokNr(o)}</Link>
                                 <span className="text-muted-foreground tabular text-xs">{datoKort(o.orderDate)}</span>
                                 <span className="tabular flex-1 text-right">{kroner(ordreTotal(o.lines))}</span>
@@ -849,7 +849,7 @@ export default async function KundeSide({
                 {kunde.orders.length > 0 && (
                   <ul className="divide-y divide-border border-t border-border">
                     {kunde.orders.map((o) => (
-                      <li key={o.id} className="py-2 flex items-center justify-between gap-3 text-sm">
+                      <li data-href={`/ordrer/${o.id}`} key={o.id} className="py-2 flex items-center justify-between gap-3 text-sm">
                         <Link href={`/ordrer/${o.id}`} className="hover:text-primary">
                           <span className="font-medium tabular">{dokNr(o)}</span>
                           {o.kind === "tilbud" && <Badge variant="warning" className="ml-2">Tilbud</Badge>}

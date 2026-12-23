@@ -117,7 +117,7 @@ export function KontaktSoeg({ kontakter, start, handling }: { kontakter: SoegKon
               </div>
               <ul className="divide-y divide-border">
                 {g.kontakter.map((c) => (
-                  <li key={c.id} className="px-4 py-2.5 grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-x-4 gap-y-1 text-sm">
+                  <li data-href={g.kunde ? `/kunder/${g.kunde.id}?fane=kontakter` : undefined} key={c.id} className="px-4 py-2.5 grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-x-4 gap-y-1 text-sm">
                     <div className="font-medium">
                       {c.navn}
                       {c.primaer && <Badge variant="info" className="ml-2">Primær</Badge>}

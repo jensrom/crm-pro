@@ -108,12 +108,12 @@ export async function opretBruger(formData: FormData) {
   const initialer = tekst(formData.get("initials"))?.toUpperCase();
   const navn = tekst(formData.get("name"));
   const pin = tekst(formData.get("pin"));
-  if (!initialer || !navn || !pin) redirect("/indstillinger/brugere/ny?fejl=mangler");
-  if (!PIN_MOENSTER.test(pin)) redirect("/indstillinger/brugere/ny?fejl=pin");
-  if (svagPin(pin)) redirect("/indstillinger/brugere/ny?fejl=svag-pin");
+  if (!initialer || !navn || !pin) redirect("/indstillinger/brugere?ny-bruger=1&fejl=mangler");
+  if (!PIN_MOENSTER.test(pin)) redirect("/indstillinger/brugere?ny-bruger=1&fejl=pin");
+  if (svagPin(pin)) redirect("/indstillinger/brugere?ny-bruger=1&fejl=svag-pin");
 
   const findes = await db.user.findUnique({ where: { initials: initialer } });
-  if (findes) redirect("/indstillinger/brugere/ny?fejl=initialer");
+  if (findes) redirect("/indstillinger/brugere?ny-bruger=1&fejl=initialer");
 
   await db.user.create({
     data: {

@@ -1,10 +1,9 @@
 import { formaterTelefon } from "@/lib/telefon";
-import Link from "next/link";
-import { Plus } from "lucide-react";
+import { OpretDialog } from "@/components/ui/opret-dialog";
+import { NyKontaktFormular } from "@/components/kontakter/NyKontaktFormular";
 import { db } from "@/lib/db";
 import { kraevBruger } from "@/lib/auth";
 import { kanSkrive } from "@/lib/roller";
-import { Button } from "@/components/ui/button";
 import { BESLUTNINGSROLLER, label } from "@/lib/labels";
 import { kundeNr } from "@/lib/kundenr";
 import { KontaktSoeg, type SoegKontakt } from "@/components/kontakter/KontaktSoeg";
@@ -12,9 +11,12 @@ import { KontaktSoeg, type SoegKontakt } from "@/components/kontakter/KontaktSoe
 export const dynamic = "force-dynamic";
 
 /** Kontakter: tom til der søges. Søgningen matcher både personer og kunder og grupperer pr. kunde. */
-export default async function KontakterSide({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q } = await searchParams;
+export default async function KontakterSide({ searchParams }: { searchParams: Promise<{ q?: string; kunde?: string; fejl?: string }> }) {
+  const { q, kunde, fejl } = await searchParams;
   const mig = await kraevBruger();
+  const kunder = kanSkrive(mig.ret.kunder)
+    ? await db.company.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })
+    : [];
   const kontakter = await db.contact.findMany({
     where: { isActive: true },
     include: { company: { select: { id: true, name: true, department: true, customerNumber: true, city: true } } },
@@ -44,7 +46,9 @@ export default async function KontakterSide({ searchParams }: { searchParams: Pr
         start={q ?? ""}
         handling={
           kanSkrive(mig.ret.kunder) && (
-            <Link href="/kontakter/ny"><Button><Plus className="h-4 w-4" /> Ny kontakt</Button></Link>
+            <OpretDialog id="ny-kontakt" knap="Ny kontakt" titel="Ny kontakt" beskrivelse="Kunde og fornavn er påkrævet. Findes kunden ikke, kan du oprette den herfra." aabenFraStart={!!kunde || !!fejl}>
+              <NyKontaktFormular kunder={kunder} valgt={kunde} fejl={!!fejl} retur="/kontakter" />
+            </OpretDialog>
           )
         }
       />

@@ -1,4 +1,5 @@
 import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
+import { OpretDialog } from "@/components/ui/opret-dialog";
 import { kanSkrive } from "@/lib/roller";
 import { kraevBruger, kraevSkriv, kraevAdmin } from "@/lib/auth";
 import Link from "next/link";
@@ -146,7 +147,7 @@ export default async function OpportunitiesSide({ searchParams }: { searchParams
                         const st = STADIER.find((y) => y.key === x.stage);
                         const overskredet = AABNE.includes(x.stage) && x.expectedCloseDate && x.expectedCloseDate.getTime() < nu;
                         return (
-                          <tr key={x.id} className={cn("border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors", x.stage === "vundet" && "!bg-success/[0.06]")}>
+                          <tr data-href={`/kunder/${x.company.id}?fane=salg`} key={x.id} className={cn("border-b border-border/60 last:border-0 stribe hover:bg-primary/[0.05] transition-colors", x.stage === "vundet" && "!bg-success/[0.06]")}>
                             <td className="px-5 py-2.5 whitespace-nowrap max-w-[14rem] truncate">
                               <Link href={`/kunder/${x.company.id}?fane=salg`} className="font-medium hover:text-primary">{x.company.name}</Link>
                             </td>
@@ -197,10 +198,8 @@ export default async function OpportunitiesSide({ searchParams }: { searchParams
       })()}
 
       {skriv && (
-      <Card id="ny-opportunity" className="scroll-mt-6">
-        <CardHeader title="Ny opportunity" description="Kvalificeret salgsmulighed. Ukvalificerede henvendelser oprettes som leads. Værdien beregnes fra pakke × licenser, hvis du ikke selv sætter den." />
-        <CardBody>
-          <form action={opretSag} className="grid sm:grid-cols-3 lg:grid-cols-6 gap-4 items-end">
+      <OpretDialog id="ny-opportunity" knap="Opret opportunity" titel="Ny opportunity" beskrivelse="Kvalificeret salgsmulighed. Ukvalificerede henvendelser oprettes som leads. Værdien beregnes fra pakke × licenser, hvis du ikke selv sætter den.">
+          <form action={opretSag} className="grid sm:grid-cols-2 gap-4 items-end">
             <div className="sm:col-span-2">
               <Label htmlFor="pc">Kunde</Label>
               <Select id="pc" name="companyId" required>
@@ -229,11 +228,10 @@ export default async function OpportunitiesSide({ searchParams }: { searchParams
             </div>
             <div><Label htmlFor="pp">Sandsynlighed %</Label><Input id="pp" name="probability" type="number" min={0} max={100} placeholder="efter stadie" /></div>
             <div><Label htmlFor="pe">Forventet luk</Label><Input id="pe" name="expectedCloseDate" type="date" /></div>
-            <div className="sm:col-span-3 lg:col-span-2"><Textarea name="notes" placeholder="Noter (valgfri)" className="min-h-[38px]" /></div>
-            <div className="flex justify-end"><Button type="submit">Opret opportunity</Button></div>
+            <div className="sm:col-span-2 "><Textarea name="notes" placeholder="Noter (valgfri)" className="min-h-[38px]" /></div>
+            <div className="sm:col-span-2 flex justify-end"><Button type="submit">Opret opportunity</Button></div>
           </form>
-        </CardBody>
-      </Card>
+        </OpretDialog>
       )}
     </div>
   );

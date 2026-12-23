@@ -1,7 +1,9 @@
 import { kraevSuperAdmin } from "@/lib/auth";
+import { OpretDialog } from "@/components/ui/opret-dialog";
+import { NyBrugerFormular } from "@/components/indstillinger/NyBrugerFormular";
 import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
 import Link from "next/link";
-import { AlertTriangle, Crown, KeyRound, Lock, LogOut, Plus, ShieldCheck, Unlock } from "lucide-react";
+import { AlertTriangle, Crown, KeyRound, Lock, LogOut, ShieldCheck, Unlock } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,10 +42,12 @@ const BESKEDER: Record<string, string> = {
 export default async function BrugerSide({
   searchParams,
 }: {
-  searchParams: Promise<{ rediger?: string; besked?: string; fejl?: string }>;
+  searchParams: Promise<{ rediger?: string; besked?: string; fejl?: string; "ny-bruger"?: string }>;
 }) {
   await kraevSuperAdmin();
-  const { rediger, besked, fejl } = await searchParams;
+  const sp = await searchParams;
+  const { rediger, besked, fejl } = sp;
+  const nyBruger = sp["ny-bruger"] === "1";
   // Faste afdelinger (se lib/afdelinger.ts) skal altid kunne vælges.
   try { await sikrAfdelinger(); } catch { /* må ikke vælte siden */ }
   const [brugere, mig, profiler, log] = await Promise.all([
@@ -111,7 +115,7 @@ export default async function BrugerSide({
       {besked && BESKEDER[besked] && (
         <Card className="border-success/40 bg-success/[0.06]"><CardBody className="text-sm">{BESKEDER[besked]}</CardBody></Card>
       )}
-      {fejl && FEJL[fejl] && (
+      {fejl && FEJL[fejl] && !nyBruger && (
         <Card className="border-danger/40 bg-danger/[0.06]">
           <CardBody className="text-sm flex items-start gap-2">
             <AlertTriangle className="h-4 w-4 text-danger mt-0.5 shrink-0" />
@@ -125,14 +129,9 @@ export default async function BrugerSide({
           title={`Brugere (${brugere.length})`}
           description="Login sker med initialer og PIN."
           action={
-            <Link
-              href="/indstillinger/brugere/ny"
-              aria-label="Tilføj bruger"
-              title="Tilføj bruger"
-              className="knap-glossy h-8 w-8 rounded-full grid place-items-center text-white"
-            >
-              <Plus className="h-4 w-4" />
-            </Link>
+            <OpretDialog id="ny-bruger" knap="Tilføj bruger" titel="Tilføj bruger" beskrivelse="Initialer og PIN er login. Resten står på tilbud, ordrer og i systemet." inline aabenFraStart={!!(fejl && FEJL[fejl] && nyBruger)}>
+              <NyBrugerFormular profiler={profiler} fejl={fejl ? FEJL[fejl] : null} />
+            </OpretDialog>
           }
         />
         <CardBody className="p-0">
@@ -149,7 +148,7 @@ export default async function BrugerSide({
               </thead>
               <tbody>
                 {brugere.map((b) => (
-                  <tr key={b.id} className={cn("stribe hover:bg-secondary/60", !b.isActive && "opacity-60")}>
+                  <tr data-href={`/indstillinger/brugere?rediger=${b.id}`} key={b.id} className={cn("stribe hover:bg-secondary/60", !b.isActive && "opacity-60")}>
                     <td className="px-5 py-1.5 max-w-[22rem]">
                       <div className="flex items-baseline gap-2.5 min-w-0">
                         <span className="font-semibold tracking-widest w-12 shrink-0">{b.initials}</span>

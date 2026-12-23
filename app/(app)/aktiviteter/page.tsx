@@ -1,4 +1,5 @@
 import { BekraeftSlet } from "@/components/ui/bekraeft-slet";
+import { OpretDialog } from "@/components/ui/opret-dialog";
 import { kanSkrive } from "@/lib/roller";
 import { kraevBruger, kraevSkriv, kraevAdmin } from "@/lib/auth";
 import Link from "next/link";
@@ -43,17 +44,15 @@ export default async function AktiviteterSide() {
       </div>
 
       {skriv && (
-      <Card id="ny-aktivitet" className="scroll-mt-6">
-        <CardHeader title="Ny aktivitet" />
-        <CardBody>
-          <form action={opretAktivitet} className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+      <OpretDialog id="ny-aktivitet" knap="Ny aktivitet" titel="Ny aktivitet">
+          <form action={opretAktivitet} className="grid sm:grid-cols-2 gap-4 items-end">
             <div>
               <Label htmlFor="t">Type</Label>
               <Select id="t" name="type" defaultValue="opgave">
                 {AKTIVITETSTYPER.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
               </Select>
             </div>
-            <div className="lg:col-span-2"><Label htmlFor="s">Emne</Label><Input id="s" name="subject" required placeholder="fx Ring om ledige pladser" /></div>
+            <div className=""><Label htmlFor="s">Emne</Label><Input id="s" name="subject" required placeholder="fx Ring om ledige pladser" /></div>
             <div>
               <Label htmlFor="c">Kunde</Label>
               <Select id="c" name="companyId" defaultValue="">
@@ -62,11 +61,10 @@ export default async function AktiviteterSide() {
               </Select>
             </div>
             <div><Label htmlFor="d">Forfald</Label><Input id="d" name="dueDate" type="date" /></div>
-            <div className="sm:col-span-2 lg:col-span-4"><Textarea name="description" placeholder="Beskrivelse (valgfri)" className="min-h-[38px]" /></div>
-            <div className="flex justify-end"><Button type="submit">Tilføj</Button></div>
+            <div className="sm:col-span-2 "><Textarea name="description" placeholder="Beskrivelse (valgfri)" className="min-h-[38px]" /></div>
+            <div className="sm:col-span-2 flex justify-end"><Button type="submit">Tilføj</Button></div>
           </form>
-        </CardBody>
-      </Card>
+        </OpretDialog>
       )}
 
       <Card>
@@ -79,7 +77,7 @@ export default async function AktiviteterSide() {
               {aabne.map((a) => {
                 const forfalden = a.dueDate && a.dueDate < nu;
                 return (
-                  <li key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe" title={a.description ?? undefined}>
+                  <li data-href={a.company ? `/kunder/${a.company.id}` : undefined} key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe" title={a.description ?? undefined}>
                     {mig.ret.opgaver && (
                     <form action={async () => { "use server"; await skiftAktivitet(a.id, true); }}>
                       <BekraeftHandling
@@ -126,7 +124,7 @@ export default async function AktiviteterSide() {
           <CardBody className="p-0">
             <ul className="divide-y divide-border/60">
               {faerdige.slice(0, 40).map((a) => (
-                <li key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe">
+                <li data-href={a.company ? `/kunder/${a.company.id}` : undefined} key={a.id} className="px-5 py-2 flex items-center gap-3 text-sm stribe">
                   <div className="min-w-0 flex-1 truncate">
                     <span className="line-through text-muted-foreground">{a.subject}</span>
                     {a.company && <span className="text-xs text-muted-foreground"> · {a.company.name}</span>}

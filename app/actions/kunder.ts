@@ -316,7 +316,7 @@ export async function opretKontaktMedKunde(formData: FormData) {
   const kundeId = f.tekst("companyId");
   const fornavn = f.tekst("firstName");
   const kunde = kundeId ? await db.company.findUnique({ where: { id: kundeId }, select: { id: true } }) : null;
-  if (!kunde || !fornavn) redirect(`/kontakter/ny?fejl=mangler${kundeId ? `&kunde=${kundeId}` : ""}`);
+  if (!kunde || !fornavn) redirect(`/kontakter?ny-kontakt=1&fejl=mangler${kundeId ? `&kunde=${kundeId}` : ""}`);
   const efternavn = f.tekst("lastName") ?? "";
   await db.contact.create({
     data: {
