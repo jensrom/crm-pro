@@ -181,7 +181,11 @@
     box-shadow: 0 40px 90px -30px rgba(25, 14, 6, .6);
     -webkit-backdrop-filter: blur(44px) saturate(130%); backdrop-filter: blur(44px) saturate(130%);
   }
-  .cove-midte-rul { height: 100%; overflow-y: auto; padding: 30px 30px 72px; scroll-behavior: smooth; }
+  .cove-midte-rul { height: 100%; overflow-y: auto; overflow-x: hidden; padding: 30px 30px 72px; scroll-behavior: smooth; }
+  /* Brede tabeller ruller sidelæns i deres eget kort — siden og overskriften står stille */
+  .cove-indhold { min-width: 0; }
+  .cove-midte-rul :where(div, section):has(> table) { overflow-x: auto; max-width: 100%; }
+  .cove-midte-rul :where(.grid, .flex) > * { min-width: 0; }
   .cove-kort-under { display: none; }
 
   /* Hjørneknapper: fokus og minimér */
@@ -342,7 +346,8 @@
 /* Sidetitel øverst i midterpanelet */
 .cove-sidetitel { font-size: 30px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; margin: 0 0 18px; }
 @media (max-width: 1023px) { .cove-sidetitel { display: none; } }
-.cove .stat-vaerdi { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.cove .vip:has(> .stat-vaerdi) { container-type: inline-size; }
+.cove .stat-vaerdi { white-space: nowrap; overflow: hidden; font-size: min(22px, 13cqi); }
 
 /* Knapper: pilleformede. Primær klar blå, sekundær mørkegrå. */
 .cove .knap-glossy {
@@ -451,3 +456,13 @@ html[data-bevaegelse="reduceret"] .cove .vip:hover { transform: none; }
 /* Opret-pop-op: formularen i et roligt glaspanel, ruller selv ved små skærme */
 .opret-dialog { width: min(640px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; animation: cove-pop .22s cubic-bezier(.22, 1, .36, 1); }
 .opret-dialog-bred { width: min(820px, 100%); }
+
+/* Midterpanelet er en container: kolonner følger panelets bredde, ikke skærmens */
+.cove-indhold { container-type: inline-size; }
+/* Kundens faner ruller sidelæns, når de ikke kan være der */
+.cove .fanerække { max-width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.cove .fanerække::-webkit-scrollbar { display: none; }
+.cove .fanerække > * { flex-shrink: 0; }
+/* Produkter-fanen: to kolonner kun når panelet har plads */
+.kunde-produkt-grid { display: grid; gap: 1.25rem; align-items: start; grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 920px) { .kunde-produkt-grid { grid-template-columns: 17rem minmax(0, 1fr); } }
